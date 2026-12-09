@@ -18,12 +18,19 @@ jobs:
       - name: Baixar o repositório
         uses: actions/checkout@v4
 
-      - name: Verificar arquivo HTML
+      - name: Localizar arquivo HTML
         run: |
-          if [ ! -f "Forja de Personagens.html" ]; then
-            echo "ERRO: coloque Forja de Personagens.html na raiz do repositório."
+          mapfile -t html_files < <(find . -type f -iname "*.html" -not -path "./.git/*")
+          if [ "${#html_files[@]}" -eq 0 ]; then
+            echo "ERRO: nenhum arquivo HTML foi encontrado no repositório."
             exit 1
           fi
+          if [ "${#html_files[@]}" -gt 1 ]; then
+            echo "ERRO: mais de um arquivo HTML foi encontrado. Deixe apenas o HTML principal no repositório ou informe qual deve ser usado."
+            printf '%s\n' "${html_files[@]}"
+            exit 1
+          fi
+          echo "HTML_FILE=${html_files[0]}" >> "$GITHUB_ENV"
 
       - name: Configurar Node.js
         uses: actions/setup-node@v4
@@ -47,7 +54,7 @@ jobs:
       - name: Preparar aplicativo web
         run: |
           mkdir -p www
-          cp "Forja de Personagens.html" www/index.html
+          cp "$HTML_FILE" www/index.html
           npm init -y
           npm install @capacitor/core@6 @capacitor/android@6
           npm install --save-dev @capacitor/cli@6
