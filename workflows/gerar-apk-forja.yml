@@ -41,6 +41,7 @@ jobs:
 
       - name: Instalar componentes do Android
         run: |
+          yes | sdkmanager --licenses
           sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Preparar aplicativo web
