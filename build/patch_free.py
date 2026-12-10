@@ -4,7 +4,8 @@ SRC = "dist/Forja-de-Personagens-Completa.html"
 OUT = "dist/Forja-de-Personagens-Criador-Livre.html"
 s = open(SRC, encoding="utf-8").read()
 free_js = open("src/free.js", encoding="utf-8").read()
-ui_js = open("src/free-ui.js", encoding="utf-8").read()
+ui_js = open("src/free-ui.js", encoding="utf-8").read() + open("src/free-extra-ui.js", encoding="utf-8").read()
+sculpt_js = open("src/sculpt.js", encoding="utf-8").read()
 
 
 def rep(old, new, count=1):
@@ -21,10 +22,15 @@ rep('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders
     '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>\n'
     '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>')
 rep("</script>\n<script>\n/* Interface e render 3D (v2, estilo Fuse).",
-    "</script>\n<script>\n" + free_js + "\n</script>\n<script>\n/* Interface e render 3D (v2, estilo Fuse).")
+    "</script>\n<script>\n" + sculpt_js + "\n</script>\n<script>\n" + free_js + "\n</script>\n<script>\n/* Interface e render 3D (v2, estilo Fuse).")
 
 # ---------- CSS ----------
 rep("@media (prefers-reduced-motion: no-preference) { .chip, .btn {", """.ftools { display: flex; gap: 6px; flex-wrap: wrap; }
+.fcat-h { font-family: var(--font-display); font-size: 0.95rem; margin: 14px 0 6px; color: var(--muted); }
+#f-blob-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#f-sculpt-edit label { display: grid; gap: 2px; font-size: 0.85rem; }
+#f-sculpt-edit input[type=number], #f-sculpt-edit select { width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 6px 8px; }
+#f-sculpt-edit input[type=checkbox] { width: auto; min-height: 0; }
 .ftools .btn { padding: 6px 10px; min-height: 36px; }
 #modes { gap: 4px; }
 #f-tree, #f-projects, #f-assets { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
@@ -85,6 +91,28 @@ rep('''  </section>
         <input type="file" id="f-glb-file" accept=".glb,model/gltf-binary" multiple aria-label="Escolher arquivos GLB">
         <ul id="f-assets"></ul>
         <p class="hint" id="f-assets-empty">Nenhum arquivo ainda. Cada .glb entra com o maior lado ajustado para 0,8 m e pode ser adicionado quantas vezes quiser; o projeto guarda só a referência ao arquivo, não o arquivo.</p></div>
+    </div>
+
+    <div role="tabpanel" id="ftab-catalogo" aria-labelledby="ft-catalogo" hidden>
+      <div class="group"><h2>Corpos completos</h2>
+        <div class="chips" id="f-bases"></div>
+        <p class="hint">Cria todas as peças da base (cabeça, tronco, braços, pernas, mãos, pés, cabelo, roupas…) como peças soltas dentro de um grupo. Depois você troca, apaga, move e multiplica cada uma.</p></div>
+      <div class="group"><h2>Todas as opções do criador de personagem</h2>
+        <div class="row field"><label for="f-cat-base">Proporções e cores</label><select id="f-cat-base"></select></div>
+        <div class="row field"><label for="f-cat-slot">Parte</label><select id="f-cat-slot"></select></div>
+        <div class="row field"><label for="f-cat-search">Buscar</label><input type="search" id="f-cat-search" autocomplete="off" placeholder="asa, lobo, armadura…"></div>
+        <p class="hint" id="f-catalog-count"></p>
+        <div id="f-catalog"></div>
+        <p class="hint" id="f-catalog-empty" hidden>Nenhuma opção com esse filtro.</p>
+        <p class="hint">Cada toque cria a peça no lugar que ela ocupa no corpo. Pares (braços, pernas, mãos…) saem como duas peças separadas dentro de um grupo. Sem limite de repetição: use a mesma opção quantas vezes quiser.</p></div>
+    </div>
+
+    <div role="tabpanel" id="ftab-escultura" aria-labelledby="ft-escultura" hidden>
+      <div class="group"><h2>Escultura orgânica</h2>
+        <p class="hint">Modele uma forma contínua somando e subtraindo volumes (esferas, cápsulas, caixas arredondadas). Cada volume continua editável: mova, gire e escale pelas alças no palco, ou digite os números.</p>
+        <div class="chips" id="f-sculpt-templates"></div></div>
+      <p class="hint" id="f-sculpt-none">Selecione uma escultura no palco ou crie uma acima.</p>
+      <div id="f-sculpt-edit" class="stack" hidden></div>
     </div>
 
     <div role="tabpanel" id="ftab-hier" aria-labelledby="ft-hier" hidden>
@@ -168,6 +196,16 @@ rep("\n  /* ---------- início ---------- */", "\n" + ui_js + "\n  /* ----------
 rep("    glbBind();\n    var saved = store(\"forja.atual\");", "    glbBind();\n    freeBind();\n    var saved = store(\"forja.atual\");")
 rep("    $(\"undo\").disabled = true;\n    if (window.claude && window.claude.use) {",
     "    $(\"undo\").disabled = true;\n    if (store(\"forja.modo\") === \"free\") freeSetMode(true);\n    if (window.claude && window.claude.use) {")
+
+# ---------- modo catálogo: extrai peças do criador de personagem sem alterar o comportamento normal ----------
+rep("  var curSlot = null, slotGroups = {};", "  var curSlot = null, slotGroups = {}, extractSlot = null;\n  function xsl(n) { curSlot = extractSlot ? n : null; }")
+rep("    buildTorso(c.parts.torso, spine, neck, M, D);", "    xsl(\"torso\"); buildTorso(c.parts.torso, spine, neck, M, D); curSlot = null;")
+rep("      buildArm(c.parts.arms, arm, fore, hand, M, D);", "      xsl(\"arms\"); buildArm(c.parts.arms, arm, fore, hand, M, D); curSlot = null;")
+rep("        buildArm(\"bracos-humano\", a2, f2, h2, M, D);", "        xsl(\"arms\"); buildArm(\"bracos-humano\", a2, f2, h2, M, D); curSlot = null;")
+rep("        buildArm(\"bracos-humano\", a3, f3, h3, M, D);", "        xsl(\"arms\"); buildArm(\"bracos-humano\", a3, f3, h3, M, D); curSlot = null;")
+rep("      buildLeg(c.parts.legs, thigh, shin, foot, M, D);", "      xsl(\"legs\"); buildLeg(c.parts.legs, thigh, shin, foot, M, D); curSlot = null;")
+rep("    buildHead(c.parts.head, hg, M, P);", "    xsl(\"head\"); buildHead(c.parts.head, hg, M, P); curSlot = null;")
+rep("    curSlot = null;\n    applySlotScales(c, D);\n    buildSockets(D, hg);", "    curSlot = null;\n    if (extractSlot) return root;\n    applySlotScales(c, D);\n    buildSockets(D, hg);")
 
 open(OUT, "w", encoding="utf-8").write(s)
 print("ok", len(s))

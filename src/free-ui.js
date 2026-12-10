@@ -2,7 +2,7 @@
      Não usa ch, joints, rebuild() nem as regras de encaixe do modo Personagem. Compartilha só cena, câmera, renderer, luzes e exportador. */
   var FR = window.ForjaFree;
   var FREE_KEY = "forja.free.current", FREE_PROJ = "forja.free.projects";
-  var FREE_TABS = [["pecas", "Peças"], ["hier", "Hierarquia"], ["props", "Propriedades"], ["proj", "Projeto"]];
+  var FREE_TABS = [["pecas", "Peças"], ["catalogo", "Catálogo"], ["escultura", "Escultura"], ["hier", "Hierarquia"], ["props", "Propriedades"], ["proj", "Projeto"]];
   var freeOn = false, freeReady = false, freeDoc = null, freeHist = null, freeRoot = null, freeObjs = {}, freeSel = null,
     freeTC = null, freeBox = null, freeGrid = null, freeTool = "translate", freeSpace = "world", freeSnap = false, freeGridOn = true,
     freeGizmoBusy = false, freeAssets = {}, freeCamSaved = null, charCamSaved = null, freeTabId = "pecas", freeRefs = { tabs: {} };
@@ -50,6 +50,10 @@
       mesh = new T.Mesh(geo, mat);
       mesh.castShadow = true; mesh.receiveShadow = !ps2(); mesh.name = inst.name + "_malha";
       g.add(mesh); obj.visual.push(mesh); obj.owned.push(geo, mat);
+    } else if (src.type === "sculpt") {
+      freeSculptBuildVisual(inst, obj);
+    } else if (src.type === "catalog") {
+      freeCatBuildVisual(inst, obj);
     } else if (src.type === "file") {
       var asset = freeAssets[src.assetId];
       if (asset) {
@@ -131,7 +135,11 @@
   }
   function freeRestyle() {
     if (!freeReady) return;
+    var oldCat = freeCatCache;
+    freeCatCache = {};
     freeDoc.instances.forEach(function (inst) { if (freeObjs[inst.id]) freeBuildVisual(inst, freeObjs[inst.id]); });
+    freeCatDispose(oldCat);
+    freeSculptSync();
     freeRefreshBox();
   }
 
@@ -155,8 +163,12 @@
   function freePick(canvas, e) {
     var r = canvas.getBoundingClientRect(), ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+    var hh = freeSculptHandleMeshes().length ? ray.intersectObjects(freeSculptHandleMeshes(), false)[0] : null;
+    if (hh && hh.object.userData.sculptHandle) { freeSculptSelect(hh.object.userData.sculptHandle); freeTab("escultura"); return; }
     var hit = ray.intersectObjects(freePickables(), false)[0];
-    freeSelect(hit ? freeInstanceOf(hit.object) : null, true);
+    var picked = hit ? freeInstanceOf(hit.object) : null;
+    if (picked !== freeSel) freeSculptSel = null;
+    freeSelect(picked, true);
   }
   function freeBindCanvas(canvas) {
     var downXY = null;
@@ -192,6 +204,7 @@
       if (ev.value) freeGizmoBusy = true;
       else { freeDragEnd(); setTimeout(function () { freeGizmoBusy = false; }, 0); }
     });
+    freeTC.addEventListener("objectChange", function () { if (freeSculptSel) freeSculptDragLive(); });
     scene.add(freeTC);
     freeAttach();
   }
@@ -199,7 +212,8 @@
   function freeAttach() {
     if (!freeTC) return;
     var obj = freeSel ? freeObjs[freeSel] : null, inst = freeSel ? FR.find(freeDoc, freeSel) : null;
-    if (freeOn && obj && inst && !inst.locked && inst.visible && freeTool !== "select") { freeTC.attach(obj.group); freeTC.enabled = true; }
+    var hnd = freeSculptSel && inst && inst.source.type === "sculpt" ? freeSculptHandleOf(freeSculptSel) : null;
+    if (freeOn && obj && inst && !inst.locked && inst.visible && freeTool !== "select") { freeTC.attach(hnd || obj.group); freeTC.enabled = true; }
     else { freeTC.detach(); freeTC.enabled = false; }
   }
   function freeRefreshBox() {
@@ -210,15 +224,19 @@
   }
   function freeSelect(id, fromView) {
     if (id && (!freeDoc || !FR.find(freeDoc, id))) id = null;
+    if (id !== freeSel) freeSculptSel = null;
     freeSel = id;
+    freeSculptSync();
     freeAttach();
     freeRefresh();
-    if (fromView && id) freeTab("props");
+    if (fromView && id) freeTab(freeSculptInst() ? "escultura" : "props");
   }
   /* um comando por arrasto: a prévia roda em tempo real e o histórico recebe uma única entrada ao soltar */
   function freeDragEnd() {
     var obj = freeSel ? freeObjs[freeSel] : null;
     if (!obj) return;
+    var sInst = freeSculptInst(), sHandle = sInst && freeSculptSel ? freeSculptHandleOf(freeSculptSel) : null;
+    if (sHandle && freeTC && freeTC.object === sHandle) { freeSculptCommit(sInst, freeSculptFromHandle(sInst, sHandle)); return; }
     var g = obj.group;
     freeCommit(FR.update(freeDoc, freeSel, { transform: {
       position: [g.position.x, g.position.y, g.position.z],
@@ -368,7 +386,7 @@
     else toast("O armazenamento do navegador está cheio ou bloqueado. Use “Arquivo JSON”.");
   }
   function freeLoadDoc(doc, msg) {
-    freeSel = null; freeAttach();
+    freeSel = null; freeSculptSel = null; freeAttach();
     freeDoc = doc;
     freeHist = FR.newHistory();
     freeApplyAll();
@@ -386,11 +404,12 @@
     return (freeDoc.name || "criatura").replace(/[^A-Za-z0-9À-ÿ _-]/g, "").trim().replace(/\s+/g, "-") || "criatura";
   }
   function freeHideHelpers() {
-    var s = { box: freeBox ? freeBox.visible : false, tc: freeTC ? freeTC.visible : false, grid: freeGrid ? freeGrid.visible : false };
+    var s = { box: freeBox ? freeBox.visible : false, tc: freeTC ? freeTC.visible : false, grid: freeGrid ? freeGrid.visible : false, hnd: freeHandles ? freeHandles.visible : false };
+    if (freeHandles) freeHandles.visible = false;
     if (freeBox) freeBox.visible = false;
     if (freeTC) freeTC.visible = false;
     if (freeGrid) freeGrid.visible = false;
-    return function () { if (freeBox) freeBox.visible = s.box; if (freeTC) freeTC.visible = s.tc; if (freeGrid) freeGrid.visible = s.grid; };
+    return function () { if (freeHandles) freeHandles.visible = s.hnd; if (freeBox) freeBox.visible = s.box; if (freeTC) freeTC.visible = s.tc; if (freeGrid) freeGrid.visible = s.grid; };
   }
   function exportFreeGLB() {
     if (!T.GLTFExporter) { toast("Exportador 3D não carregou."); return; }
@@ -438,8 +457,11 @@
     if (!freeReady) return;
     freeRoot.name = freeDoc.name;
     freeRefreshBox();
+    freeSculptSync();
+    freeAttach();
     freeRenderTree();
     freeRenderProps();
+    freeRenderSculpt();
     freeSyncButtons();
     freeSummary();
     $("f-stats").textContent = freeStats().text;
@@ -520,6 +542,8 @@
     $("f-cat-sel").value = inst.category;
     $("f-origin").textContent = inst.source.type === "primitive" ? "Forma: " + FR.PRIMS[inst.source.prim].label + " (editável)" :
       inst.source.type === "group" ? "Grupo vazio: serve para mover várias peças juntas." :
+      inst.source.type === "sculpt" ? "Escultura orgânica: edite os volumes na aba Escultura." :
+      inst.source.type === "catalog" ? "Peça do catálogo do criador de personagem (" + freeCatLabelOf(inst.source.slot, inst.source.id) + "). A cor, se definida, pinta a peça inteira." :
       freeAssets[inst.source.assetId] ? "Peça de arquivo GLB (referenciada, não embutida)." : "Falta o arquivo GLB desta peça: envie o mesmo arquivo em Minhas peças.";
     var pk = [["p", "position"], ["r", "rotation"], ["s", "scale"]];
     pk.forEach(function (k) {
@@ -527,7 +551,7 @@
     });
     $("f-su").value = String(Math.abs(inst.transform.scale[0]));
     $("f-su").disabled = lock;
-    $("f-color").value = inst.color || (inst.source.type === "primitive" ? "#9aa4ae" : "#ffffff");
+    $("f-color").value = inst.color || (inst.source.type === "primitive" ? "#9aa4ae" : inst.source.type === "sculpt" ? "#7fa889" : "#ffffff");
     $("f-double").checked = !!inst.double;
     $("f-name").disabled = $("f-cat-sel").disabled = $("f-parent").disabled = $("f-color").disabled = $("f-double").disabled = lock;
     $("f-hide").textContent = inst.visible ? "Ocultar" : "Mostrar";
@@ -631,8 +655,13 @@
     else if (k === "e") freeSetTool("rotate");
     else if (k === "r") freeSetTool("scale");
     else if (k === "f") freeFrame();
-    else if (k === "delete" || k === "backspace") { stop(); freeDelete(); }
-    else if (k === "escape") freeSelect(null);
+    else if (k === "delete" || k === "backspace") {
+      stop();
+      var si = freeSculptInst();
+      if (si && freeSculptSel && si.source.blobs.length > 1) { var nx = FR.sculpt.removeBlob(si.source, freeSculptSel.i); freeSculptSel = null; freeSculptCommit(si, nx); }
+      else freeDelete();
+    }
+    else if (k === "escape") { if (freeSculptSel) freeSculptSelect(null); else freeSelect(null); }
   }
 
   /* ----- troca de modo ----- */
@@ -711,6 +740,7 @@
   }
   function freeTick() {
     if (freeBox && freeBox.visible) freeBox.update();
+    if (freeHandles && freeHandles.visible) freeSculptSyncMatrix();
   }
 
   function freeBind() {
@@ -727,6 +757,8 @@
       freeRefs.tabs[t[0]] = b;
     });
     freeTab("pecas");
+    freeBindCatalog();
+    freeBindSculpt();
     // catálogo: busca + categoria
     var f0 = freeEl("option", "", "Todas as categorias"); f0.value = ""; $("f-filter").appendChild(f0);
     FR.CATEGORIES.forEach(function (c) {

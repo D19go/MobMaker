@@ -238,3 +238,25 @@ test("espelhar: a cópia é a reflexão exata em X da original e a original não
   const h = F.newHistory(); F.record(h, r.changes);
   assert.strictEqual(F.undo(h, r.doc).doc.instances.length, 1, "um único passo desfaz a cópia inteira");
 });
+
+test("escultura e catálogo no núcleo: criar, editar com desfazer, salvar e reabrir; entradas hostis são limpas", () => {
+  const r = F.addSculpt(F.newDoc(), "criatura", [0, 0, 0]);
+  assert.ok(!r.error);
+  const inst = r.doc.instances[0];
+  assert.strictEqual(inst.source.type, "sculpt");
+  assert.ok(inst.transform.position[1] > 0.5);
+  const s2 = F.sculpt.updateBlob(inst.source, 0, { a: [0.1, 1, 0] });
+  const u = F.update(r.doc, inst.id, { sculpt: s2 });
+  assert.deepStrictEqual(u.doc.instances[0].source.blobs[0].a, [0.1, 1, 0]);
+  const h = F.newHistory(); F.record(h, u.changes);
+  const back = F.undo(h, u.doc);
+  assert.deepStrictEqual(back.doc.instances[0].source.blobs[0].a, inst.source.blobs[0].a);
+  assert.strictEqual(F.update(r.doc, inst.id, { sculpt: inst.source }).changes.length, 0, "sem mudança, sem comando");
+  const again = F.sanitize(F.serialize(u.doc));
+  assert.ok(again.ok);
+  assert.deepStrictEqual(again.doc.instances[0].source, u.doc.instances[0].source);
+  const c = F.add(F.newDoc(), { source: { type: "catalog", slot: "head", id: "lobo", side: "X" } });
+  assert.deepStrictEqual(c.doc.instances[0].source, { type: "catalog", slot: "head", id: "lobo", side: "C", base: "humano" });
+  assert.ok(F.sanitize({ format: F.FORMAT, version: 1, instances: [{ id: "p1", source: { type: "primitive", prim: "esfera" } }] }).ok, "projetos antigos abrem");
+  assert.strictEqual(F.sanitize({ format: F.FORMAT, version: 2, instances: [{ id: "p1", source: { type: "sculpt", blobs: [{ t: "sph", r: [1e9, 1e9, 1e9] }], res: 1e9 } }] }).doc.instances[0].source.res, F.sculpt.LIMITS.resMax);
+});

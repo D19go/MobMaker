@@ -6,6 +6,8 @@ Dois modos no mesmo editor:
 
 - **Personagem**: monta humanoides, animais e criaturas folclóricas por peças e encaixes, com sliders de proporção, estilo gráfico PS2, editor de keyframes, importação de corpo GLB com esqueleto e exportação em PNG, GLB e JSON.
 - **Criador Livre**: monta monstros com quantas peças quiser (cabeças, braços, tentáculos, asas, olhos, formas básicas e GLBs próprios), sem regras de anatomia. Mover, girar e escalar com gizmo ou campos numéricos, hierarquia opcional, duplicar, espelhar, agrupar, desfazer e refazer, projetos salvos e exportação em GLB, PNG e JSON.
+  - **Catálogo**: todas as opções do criador de personagem (cabeças, troncos, braços, pernas, mãos, pés, cabelo, roupas, armaduras, asas, caudas, armas…) viram peças soltas; as bases (Humano, Lupino, Orc…) entram como grupos de peças independentes.
+  - **Escultura orgânica**: volumes (elipsoide, cápsula afilada, caixa arredondada) que somam ou subtraem com união suave, espelho em X, ruído e alças no palco. A malha é refeita ao editar (surface nets sobre campo de distância, normais suaves).
 
 ## Baixar o APK
 
@@ -20,7 +22,7 @@ No app instalado, o Three.js vai dentro do APK (funciona sem internet). As fonte
 ## Como o projeto é organizado
 
 ```
-src/                 código-fonte: free.js (núcleo do Criador Livre), free-ui.js, keys.js, rig.js e o HTML base 2.0
+src/                 código-fonte: free.js (núcleo do Criador Livre), sculpt.js (escultura orgânica), free-ui.js, free-extra-ui.js (catálogo e escultura), keys.js, rig.js e o HTML base 2.0
 build/               patches em Python aplicados em cadeia: PS2 → animação → corpo GLB → Criador Livre
 scripts/             build-html.sh, prepare-web.js (pasta www do APK) e native-shim.js (ponte Android)
 test/                testes (node --test) com Three.js e DOM simulados

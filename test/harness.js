@@ -34,7 +34,7 @@ function makeTHREE(stats, extra) {
         constructor(...args) {
           this.args = args; this.kind = name; this.children = []; this.parent = null; this.userData = {}; this.uuid = String(++uid);
           this.position = vec(); this.rotation = vec(); this.scale = vec(1, 1, 1); this.repeat = vec(); this.name = "";
-          this.isMesh = name === "Mesh"; this.visible = true;
+          this.isMesh = name === "Mesh"; this.visible = true; this.matrixWorld = { determinant() { return 1; }, copy() { return this; } }; this.matrix = { copy() { return this; } };
           this.quaternion = { x: 0, y: 0, z: 0, w: 1, setFromUnitVectors() { return this; }, setFromEuler() { return this; }, copy() { return this; } };
           if (name === "Vector3" || name === "Vector2") Object.assign(this, vec(args[0] || 0, args[1] || 0, args[2] || 0));
           if (name === "Color") this.v = args[0] && args[0].v !== undefined ? args[0].v : args[0];
@@ -64,7 +64,7 @@ function makeTHREE(stats, extra) {
         lerp() { return this; } multiplyScalar() { return this; } convertSRGBToLinear() { return this; } copy(o) { if (this.target && o) this.target.copy(o); return this; }
         getStyle() { return "rgb(1,1,1)"; } updateProjectionMatrix() {} update() {} lookAt() {}
         translate() { return this; } rotateX() { return this; } rotateY() { return this; } rotateZ() { return this; }
-        computeVertexNormals() {} getPoints() { return [vec(), vec(0, 1, 0)]; }
+        computeVertexNormals() {} computeBoundingSphere() {} computeBoundingBox() {} getPoints() { return [vec(), vec(0, 1, 0)]; }
         setPixelRatio(v) { this.pixelRatio = v; } setClearColor() {}
         setSize(w, h) { this.sizes.push([w, h]); this.domElement.width = w; this.domElement.height = h; }
         render(sc) { stats.renders++; if (sc) stats.lastScene = sc; } forceContextLoss() { this.lost = true; }

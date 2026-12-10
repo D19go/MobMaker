@@ -4,7 +4,8 @@
 (function (root) {
   "use strict";
 
-  var FORMAT = "forja-creature", VERSION = 1;
+  var SC = typeof module !== "undefined" && module.exports ? require("./sculpt.js") : root.ForjaSculpt;
+  var FORMAT = "forja-creature", VERSION = 2;
   var LIMITS = { instances: 500, pos: 100, rot: 360, scaleMin: 0.001, scaleMax: 100, name: 60 };
 
   var CATEGORIES = [
@@ -65,7 +66,7 @@
     }
     return o;
   }
-  var HEX = /^#[0-9a-fA-F]{6}$/;
+  var HEX = /^#[0-9a-fA-F]{6}$/, SLUG = /^[a-z0-9_-]{1,40}$/;
   function cleanName(n, fallback) {
     n = typeof n === "string" ? n.trim().slice(0, LIMITS.name) : "";
     return n || fallback;
@@ -82,6 +83,10 @@
     if (src && src.type === "primitive" && PRIMS[src.prim]) return { type: "primitive", prim: src.prim, params: cleanParams(src.prim, src.params) };
     if (src && src.type === "group") return { type: "group" };
     if (src && src.type === "file" && typeof src.assetId === "string" && src.assetId) return { type: "file", assetId: src.assetId.slice(0, 120) };
+    if (src && src.type === "sculpt" && SC) return SC.clean(src);
+    // peça do catálogo do criador de personagem (cabeça, tronco, roupa, arma…): só a referência é guardada
+    if (src && src.type === "catalog" && SLUG.test(src.slot || "") && SLUG.test(src.id || ""))
+      return { type: "catalog", slot: src.slot, id: src.id, side: src.side === "L" || src.side === "R" ? src.side : "C", base: SLUG.test(src.base || "") ? src.base : "humano" };
     return null;
   }
 
@@ -128,7 +133,7 @@
     var id = "p" + (doc.counter + 1);
     var t = spec.transform || {};
     return {
-      id: id, name: cleanName(spec.name, src.type === "primitive" ? PRIMS[src.prim].label : src.type === "group" ? "Grupo" : "Peça"),
+      id: id, name: cleanName(spec.name, src.type === "primitive" ? PRIMS[src.prim].label : src.type === "group" ? "Grupo" : src.type === "sculpt" ? "Escultura" : src.type === "catalog" ? src.id : "Peça"),
       category: CAT_IDS.indexOf(spec.category) !== -1 ? spec.category : "generic",
       source: src,
       transform: { position: vec3(t.position, -LIMITS.pos, LIMITS.pos, [0, 0, 0]), rotation: vec3(t.rotation, -LIMITS.rot, LIMITS.rot, [0, 0, 0]), scale: scale3(t.scale) },
@@ -174,6 +179,11 @@
     var o = offset || [0, 0, 0];
     return add(doc, { name: PRIMS[prim].label, category: "generic", source: { type: "primitive", prim: prim, params: {} }, color: "#9aa4ae", transform: { position: [o[0], o[1], o[2]] } });
   }
+  function addSculpt(doc, templateId, offset) {
+    if (!SC || !SC.TEMPLATES[templateId]) return { error: "Modelo de escultura desconhecido." };
+    var o = offset || [0, 0, 0];
+    return add(doc, { name: SC.TEMPLATES[templateId].label.replace(/ \(.*$/, ""), category: "generic", source: SC.TEMPLATES[templateId].src(), color: "#7fa889", transform: { position: [o[0], o[1] + (SC.TEMPLATES[templateId].lift || 0), o[2]] } });
+  }
   function addGroup(doc, offset) {
     var o = offset || [0, 0, 0];
     return add(doc, { name: "Grupo", category: "generic", source: { type: "group" }, transform: { position: [o[0], o[1], o[2]] } });
@@ -208,6 +218,7 @@
       var merged = Object.assign({}, cur.source.params, patch.params);
       next.source = { type: "primitive", prim: cur.source.prim, params: cleanParams(cur.source.prim, merged) };
     }
+    if (patch.sculpt && cur.source.type === "sculpt" && SC) next.source = SC.clean(patch.sculpt);
     if (JSON.stringify(next) === JSON.stringify(cur)) return { doc: doc, changes: [] };
     var ch = [{ id: id, before: clone(cur), after: next, index: indexOf(doc, id) }];
     return { doc: withChanges(doc, ch), changes: ch };
@@ -382,7 +393,7 @@
   var api = {
     FORMAT: FORMAT, VERSION: VERSION, LIMITS: LIMITS, CATEGORIES: CATEGORIES, PRIMS: PRIMS, PRIM_IDS: PRIM_IDS, PRESETS: PRESETS,
     newDoc: newDoc, find: find, children: children, descendants: descendants, tree: tree, isAncestor: isAncestor,
-    add: add, addPreset: addPreset, addPrimitive: addPrimitive, addGroup: addGroup, groupSelected: groupSelected, mirror: mirror, combine: combine, remove: remove, update: update, reparent: reparent, duplicate: duplicate,
+    add: add, addSculpt: addSculpt, sculpt: SC, addPreset: addPreset, addPrimitive: addPrimitive, addGroup: addGroup, groupSelected: groupSelected, mirror: mirror, combine: combine, remove: remove, update: update, reparent: reparent, duplicate: duplicate,
     applyChanges: applyChanges, newHistory: newHistory, record: record, undo: undo, redo: redo,
     sanitize: sanitize, serialize: serialize, tentacle: tentacle, cleanParams: cleanParams
   };
