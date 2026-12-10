@@ -1,0 +1,21 @@
+{
+  "name": "mobmaker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Forja de Personagens: editor 3D de personagens e criaturas (Three.js) empacotado como app Android com Capacitor.",
+  "scripts": {
+    "build:html": "bash scripts/build-html.sh",
+    "pretest": "bash scripts/build-html.sh",
+    "test": "node --test test/*.test.js",
+    "prepare:web": "node scripts/prepare-web.js"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/cli": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/filesystem": "^6.0.0",
+    "@capacitor/share": "^6.0.0",
+    "three": "0.128.0"
+  },
+  "engines": { "node": ">=18" }
+}

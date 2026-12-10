@@ -1,6 +1,5 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Forja de Personagens</title>
-<meta name="claude:search" content="Editor de personagens 3D no navegador. Você combina cabeça, tronco, braços, mãos, pernas e pés de kits humanos, animais, mitológicos e folclóricos (Saci, Curupira, Iara, Kali, Ifrit), veste roupas e acessórios, ajusta o tamanho de cada peça na aba Dimensionar, anima e exporta em PNG, GLB ou JSON. Também tem o Criador Livre: monte monstros com quantas peças quiser (cabeças, braços, tentáculos, asas, olhos), mova, gire, escale, duplique e exporte, sem regras de anatomia. Parecido com Adobe Fuse e Hero Forge.">
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body><title>Forja de Personagens</title>
+<meta name="claude:search" content="Editor de personagens 3D no navegador. Você combina cabeça, tronco, braços, mãos, pernas e pés de kits humanos, animais, mitológicos e folclóricos (Saci, Curupira, Iara, Kali, Ifrit), veste roupas e acessórios, ajusta o tamanho de cada peça na aba Dimensionar, anima e exporta em PNG, GLB ou JSON. Parecido com Adobe Fuse e Hero Forge.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: palco 3D em cima (ou à esquerda no desktop), painel de ferramentas com abas embaixo (ou à direita). */
@@ -69,7 +68,6 @@ button, select, input { font: inherit; color: inherit; }
 }
 @media (min-width: 900px) { .stage { height: min(78vh, 720px); } }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.stage canvas.ps2 { image-rendering: -moz-crisp-edges; image-rendering: crisp-edges; image-rendering: pixelated; }
 .stage .badge {
   position: absolute; left: 10px; bottom: 10px; background: color-mix(in srgb, var(--panel) 88%, transparent);
   border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px; font-size: 0.8rem; color: var(--muted);
@@ -100,17 +98,6 @@ button, select, input { font: inherit; color: inherit; }
 .actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .stack { display: grid; gap: 10px; }
 .hint { color: var(--muted); font-size: 0.85rem; margin: 0; }
-.kf-track { position: relative; height: 30px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel, transparent); overflow: hidden; }
-.kf-track .head { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); pointer-events: none; }
-.kf-track button.kf { position: absolute; top: 6px; width: 14px; height: 18px; margin-left: -7px; padding: 0; border: 1px solid var(--accent); background: var(--bg); transform: rotate(0deg); border-radius: 3px; cursor: pointer; }
-.kf-track button.kf[aria-pressed="true"] { background: var(--accent); }
-.kf-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
-.kf-grid label { display: grid; gap: 2px; font-size: 0.85rem; }
-#kf-box input[type=number], #kf-box input[type=text], #kf-box select, #kf-box textarea { width: 100%; min-width: 0; box-sizing: border-box; }
-#kf-box textarea { min-height: 70px; font-family: ui-monospace, monospace; font-size: 0.8rem; }
-#kf-lib { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-#kf-lib li { display: flex; gap: 6px; align-items: center; }
-#kf-lib li .btn:first-child { flex: 1; text-align: left; }
 #slots { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 #slots li { display: flex; gap: 6px; align-items: stretch; }
 .slot { flex: 1; min-width: 0; text-align: left; display: grid; border: 1px solid var(--line); background: var(--bg); border-radius: 8px; padding: 8px 10px; cursor: pointer; }
@@ -120,34 +107,15 @@ button, select, input { font: inherit; color: inherit; }
   position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   max-width: min(92vw, 440px); background: var(--ink); color: var(--bg); padding: 10px 14px; border-radius: 8px; z-index: 20; font-size: 0.9rem;
 }
-.ftools { display: flex; gap: 6px; flex-wrap: wrap; }
-.ftools .btn { padding: 6px 10px; min-height: 36px; }
-#modes { gap: 4px; }
-#f-tree, #f-projects, #f-assets { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
-#f-tree li, #f-projects li, #f-assets li { display: flex; gap: 6px; align-items: stretch; }
-#f-assets li .btn { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
-.slot[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.fnum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.fnum label { display: grid; gap: 2px; font-size: 0.85rem; }
-#free-panel input[type=number], #free-panel input[type=search], #free-panel input[type=text] {
-  width: 100%; min-width: 0; min-height: 38px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); padding: 6px 8px;
-}
-#free-panel input[type=color] { padding: 2px; height: 38px; cursor: pointer; width: 100%; }
 @media (prefers-reduced-motion: no-preference) { .chip, .btn { transition: border-color 0.15s, background 0.15s; } }
 </style>
 
 <div class="app">
   <header class="bar">
     <div class="brand"><h1>Forja de Personagens</h1><span id="summary"></span></div>
-    <div class="chips" id="modes" role="group" aria-label="Modo do editor">
-      <button class="chip" id="mode-char" type="button" aria-pressed="true">Personagem</button>
-      <button class="chip" id="mode-free" type="button" aria-pressed="false" title="Monte criaturas com quantas peças quiser, sem regras de anatomia">Criador Livre</button>
-    </div>
     <div class="tools">
       <button class="btn" id="undo" type="button" disabled>Desfazer</button>
-      <button class="btn" id="redo" type="button" disabled hidden>Refazer</button>
       <button class="btn" id="random" type="button">Sortear</button>
-      <button class="btn" id="style" type="button" aria-pressed="false" title="Alterna entre o visual moderno e o estilo PlayStation 2">PS2</button>
       <button class="btn" id="theme" type="button">Tema</button>
     </div>
   </header>
@@ -160,22 +128,12 @@ button, select, input { font: inherit; color: inherit; }
         <button class="btn" id="reset-cam" type="button">Centralizar</button>
         <button class="btn" id="sockets" type="button" aria-pressed="false">Encaixes</button>
       </div>
-      <div class="badge" id="badge">Arraste para girar · pinça para zoom</div>
+      <div class="badge">Arraste para girar · pinça para zoom</div>
       <div class="fallback" id="fallback" hidden>Não consegui carregar o motor 3D (Three.js). Verifique a conexão e recarregue a página.</div>
-    </div>
-    <div class="ftools" id="free-tools" role="toolbar" aria-label="Ferramentas de transformação" hidden>
-      <button class="btn" id="ftool-select" type="button" aria-pressed="false" title="Só selecionar (Q)">Selecionar</button>
-      <button class="btn" id="ftool-translate" type="button" aria-pressed="true" title="Mover (W)">Mover</button>
-      <button class="btn" id="ftool-rotate" type="button" aria-pressed="false" title="Girar (E)">Girar</button>
-      <button class="btn" id="ftool-scale" type="button" aria-pressed="false" title="Escalar (R)">Escalar</button>
-      <button class="btn" id="ftool-space" type="button" title="Alterna entre eixos do mundo e eixos da peça">Eixos: globais</button>
-      <button class="btn" id="ftool-snap" type="button" aria-pressed="false" title="Mover de 5 em 5 cm, girar de 15 em 15 graus">Passo fixo</button>
-      <button class="btn" id="ftool-grid" type="button" aria-pressed="true">Grade</button>
-      <button class="btn" id="ftool-frame" type="button" title="Enquadrar a peça ou a criatura (F)">Enquadrar</button>
     </div>
   </section>
 
-  <section class="panel" id="char-panel" aria-label="Ferramentas">
+  <section class="panel" aria-label="Ferramentas">
     <div role="tablist" id="tablist" aria-label="Seções do editor"></div>
 
     <div role="tabpanel" id="tab-base" aria-labelledby="t-base">
@@ -226,90 +184,12 @@ button, select, input { font: inherit; color: inherit; }
     </div>
 
     <div role="tabpanel" id="tab-animar" aria-labelledby="t-animar" hidden>
-      <div class="group" id="kf-box"><h2>Editor de keyframes</h2>
-        <p class="hint">Clique numa parte do personagem (ou escolha a junta abaixo), gire com os controles e grave um keyframe no instante desejado. O app interpola o resto.</p>
-        <div class="kf-grid">
-          <label>Junta<select id="kf-joint"></select></label>
-          <label>Pose de partida<select id="kf-pose"></select></label>
-        </div>
-        <div class="row"><label for="kf-x">Frente / trás (X)</label><output id="o-kf-x"></output><input type="range" id="kf-x" min="-180" max="180" step="1" value="0"></div>
-        <div class="row"><label for="kf-y">Giro (Y)</label><output id="o-kf-y"></output><input type="range" id="kf-y" min="-180" max="180" step="1" value="0"></div>
-        <div class="row"><label for="kf-z">Abrir / inclinar (Z)</label><output id="o-kf-z"></output><input type="range" id="kf-z" min="-180" max="180" step="1" value="0"></div>
-        <div class="row"><label for="kf-hip">Altura do quadril</label><output id="o-kf-hip"></output><input type="range" id="kf-hip" min="-0.3" max="0.3" step="0.005" value="0"></div>
-        <div class="actions"><button class="btn" id="kf-mirror" type="button">Copiar para o lado oposto</button><button class="btn" id="kf-zero" type="button">Zerar junta</button></div>
-        <div class="row"><label for="kf-time">Tempo</label><output id="o-kf-time"></output><input type="range" id="kf-time" min="0" max="3" step="0.0333" value="0"></div>
-        <div class="kf-track" id="kf-track" aria-label="Linha do tempo"><div class="head" id="kf-head"></div></div>
-        <div class="actions">
-          <button class="btn" id="kf-play" type="button">Tocar</button>
-          <button class="btn primary" id="kf-rec" type="button">Gravar keyframe</button>
-          <button class="btn" id="kf-prev" type="button" aria-label="Keyframe anterior">◀</button>
-          <button class="btn" id="kf-next" type="button" aria-label="Próximo keyframe">▶</button>
-          <button class="btn" id="kf-del" type="button">Excluir</button>
-        </div>
-        <div class="kf-grid">
-          <label>Nome<input type="text" id="kf-name" maxlength="40"></label>
-          <label>Duração (s)<input type="number" id="kf-dur" min="0.5" max="60" step="0.5"></label>
-          <label>Quadros por segundo<input type="number" id="kf-fps" min="12" max="60" step="1"></label>
-          <label>Transição<select id="kf-ease"></select></label>
-          <label>Mover keyframe para (s)<input type="number" id="kf-keytime" min="0" step="0.05"></label>
-        </div>
-        <div class="actions">
-          <label><input type="checkbox" id="kf-loop"> Repetir em ciclo</label>
-          <button class="btn" id="kf-move" type="button">Mover</button>
-          <button class="btn" id="kf-close" type="button">Fechar ciclo</button>
-        </div>
-        <div class="actions">
-          <button class="btn" id="kf-conv" type="button">Usar a animação atual como base</button>
-          <button class="btn" id="kf-clear" type="button">Limpar clipe</button>
-          <button class="btn" id="kf-off" type="button">Voltar à pose do personagem</button>
-        </div>
-        <p class="hint" id="kf-info"></p>
-      </div>
-      <div class="group"><h2>Salvar e exportar o clipe</h2>
-        <div class="actions">
-          <button class="btn" id="kf-save-json" type="button">Salvar JSON</button>
-          <button class="btn" id="kf-glb" type="button">Exportar GLB do clipe</button>
-          <button class="btn" id="kf-video" type="button">Gravar vídeo</button>
-        </div>
-        <label for="kf-json-box" class="hint">Colar um clipe em JSON</label>
-        <textarea id="kf-json-box" spellcheck="false" placeholder='{"versao":1,"keyframes":[...]}'></textarea>
-        <div class="actions"><button class="btn" id="kf-json-load" type="button">Carregar JSON colado</button><button class="btn" id="kf-lib-save" type="button">Guardar na biblioteca</button></div>
-        <ul id="kf-lib"></ul>
-        <p class="hint">JSON guarda o clipe editável. O GLB leva as trilhas de rotação para Blender e outros programas. O vídeo é só imagem: não guarda esqueleto nem permite editar.</p>
-      </div>
       <div class="group"><h2>Animação</h2><div class="chips" id="anims"></div>
         <div class="actions"><button class="btn" id="play" type="button" hidden>Pausar</button></div>
         <div class="row" id="speed-row" hidden><label for="anim-speed">Velocidade</label><output id="o-speed"></output>
           <input type="range" id="anim-speed" min="0.4" max="2.5" step="0.05" value="1"></div>
         <p class="hint">As animações são geradas por código e se adaptam às pernas e aos braços do personagem. A que estiver ativa sai no GLB.</p></div>
       <div class="group"><h2>Pose parada</h2><div class="chips" id="poses"></div></div>
-    </div>
-
-    <div role="tabpanel" id="tab-glb" aria-labelledby="t-glb" hidden>
-      <div class="group" id="glb-box"><h2>Corpo com esqueleto (GLB)</h2>
-        <p class="hint">Carregue um humanoide rigado em .glb (por exemplo o corpo base do CharacterCreator, um personagem Mixamo ou VRM). A Forja acha os ossos pelo nome e passa a mover esse corpo com as animações, as poses e o editor de keyframes. Roupas e peças da Forja não se aplicam a esse corpo.</p>
-        <input type="file" id="glb-file" accept=".glb,model/gltf-binary" aria-label="Escolher arquivo GLB">
-        <label><input type="checkbox" id="glb-norm" checked> Endireitar braços e pernas no repouso (recomendado para poses em T ou A)</label>
-        <div class="actions"><button class="btn" id="glb-off" type="button">Voltar ao corpo da Forja</button></div>
-        <p class="hint" id="glb-info">Nenhum GLB carregado.</p>
-      </div>
-      <div class="group"><h2>Clipes do arquivo</h2><div class="chips" id="glb-clips"></div>
-        <div class="actions"><button class="btn" id="glb-stop" type="button">Parar clipe</button></div>
-        <p class="hint">Enquanto um clipe do arquivo toca, as animações e os keyframes da Forja ficam em pausa. Ao parar, o corpo volta a obedecê-los.</p></div>
-      <div class="group"><h2>Morph targets</h2>
-        <div class="kf-grid"><label>Morph<select id="glb-morph"></select></label>
-          <label>Intensidade <output id="o-glb-morph"></output><input type="range" id="glb-morph-val" min="0" max="1" step="0.01" value="0"></label></div>
-        <div class="actions"><button class="btn" id="glb-morph-reset" type="button">Zerar todos</button></div>
-        <p class="hint" id="glb-morph-info"></p></div>
-    </div>
-
-    <div role="tabpanel" id="tab-visual" aria-labelledby="t-visual" hidden>
-      <div class="group"><h2>Estilo gráfico</h2><div class="chips" id="styles"></div>
-        <p class="hint">Moderno: iluminação realista, bordas suaves e materiais com brilho. PS2: resolução interna baixa ampliada sem suavização, sem tone mapping, materiais simples, menos polígonos nas peças, texturas pequenas pixeladas e sombras definidas.</p></div>
-      <div class="group" id="ps2-opts"><h2>Ajustes do PS2</h2>
-        <div class="row"><label for="ps2-scale">Resolução interna</label><output id="o-ps2"></output>
-          <input type="range" id="ps2-scale" min="0.3" max="0.85" step="0.05" value="0.5"></div>
-        <p class="hint">Quanto menor, mais pixelado. Isso vale só para a tela do editor: o PNG sai ampliado sem suavização, e o GLB leva a geometria reduzida e os materiais simples, mas não a resolução.</p></div>
     </div>
 
     <div role="tabpanel" id="tab-salvar" aria-labelledby="t-salvar" hidden>
@@ -332,81 +212,6 @@ button, select, input { font: inherit; color: inherit; }
         </div></div>
     </div>
   </section>
-
-  <section class="panel" id="free-panel" aria-label="Ferramentas do Criador Livre" hidden>
-    <div role="tablist" id="free-tablist" aria-label="Seções do Criador Livre"></div>
-
-    <div role="tabpanel" id="ftab-pecas" aria-labelledby="ft-pecas">
-      <div class="group"><h2>Peças prontas</h2>
-        <div class="row field"><label for="f-search">Buscar</label><input type="search" id="f-search" autocomplete="off" placeholder="olho, cauda, chifre…"></div>
-        <div class="row field"><label for="f-filter">Categoria</label><select id="f-filter"></select></div>
-        <div class="chips" id="f-presets"></div>
-        <p class="hint" id="f-presets-empty" hidden>Nenhuma peça com esse filtro.</p>
-        <p class="hint">Cada toque cria uma peça nova e independente, em qualquer quantidade. A categoria só organiza a lista: não limita nem prende nada ao corpo.</p></div>
-      <div class="group"><h2>Formas básicas</h2><div class="chips" id="f-prims"></div>
-        <p class="hint">Caixa, esfera, cilindro, cone, prisma, anel, plano e tentáculo/chifre/cauda com curvatura. Os números da forma ficam editáveis em Propriedades.</p></div>
-      <div class="group"><h2>Minhas peças (GLB)</h2>
-        <input type="file" id="f-glb-file" accept=".glb,model/gltf-binary" multiple aria-label="Escolher arquivos GLB">
-        <ul id="f-assets"></ul>
-        <p class="hint" id="f-assets-empty">Nenhum arquivo ainda. Cada .glb entra com o maior lado ajustado para 0,8 m e pode ser adicionado quantas vezes quiser; o projeto guarda só a referência ao arquivo, não o arquivo.</p></div>
-    </div>
-
-    <div role="tabpanel" id="ftab-hier" aria-labelledby="ft-hier" hidden>
-      <div class="group"><h2>Peças da criatura</h2>
-        <ul id="f-tree"></ul>
-        <p class="hint" id="f-tree-empty">A criatura está vazia. Adicione peças na aba Peças.</p>
-        <div class="actions"><button class="btn" id="f-new-group" type="button">Novo grupo vazio</button></div>
-        <p class="hint">◉ mostra ou oculta, ▣ bloqueia (peça bloqueada não é selecionada no palco). A hierarquia é opcional: filho acompanha o pai ao mover.</p></div>
-    </div>
-
-    <div role="tabpanel" id="ftab-props" aria-labelledby="ft-props" hidden>
-      <p class="hint" id="f-noselect">Nenhuma peça selecionada. Toque numa peça no palco ou escolha uma na aba Hierarquia.</p>
-      <div id="f-props" class="stack" hidden>
-        <div class="row field"><label for="f-name">Nome</label><input type="text" id="f-name" maxlength="60" autocomplete="off"></div>
-        <div class="row field"><label for="f-cat-sel">Categoria</label><select id="f-cat-sel"></select></div>
-        <div class="row field"><label for="f-parent">Dentro de</label><select id="f-parent"></select></div>
-        <p class="hint" id="f-origin"></p>
-        <div class="group"><h2>Posição (m)</h2><div class="fnum" id="f-pos"></div></div>
-        <div class="group"><h2>Rotação (graus)</h2><div class="fnum" id="f-rot"></div></div>
-        <div class="group"><h2>Escala</h2><div class="fnum" id="f-scl"></div>
-          <div class="row field"><label for="f-su">Escala uniforme</label><input type="number" id="f-su" step="0.05" min="0.001"></div></div>
-        <div class="row field"><label for="f-color">Cor</label><input type="color" id="f-color"></div>
-        <div class="actions"><button class="btn" id="f-color-clear" type="button">Cor padrão da peça</button>
-          <label><input type="checkbox" id="f-double"> Dois lados (membranas, folhas)</label></div>
-        <div class="group" id="f-params-box"><h2>Forma</h2><div id="f-params" class="stack"></div></div>
-        <div class="actions">
-          <button class="btn" id="f-dup" type="button">Duplicar</button>
-          <button class="btn" id="f-mirror" type="button" title="Cópia refletida no plano X=0 do pai">Espelhar em X</button>
-          <button class="btn" id="f-group" type="button">Agrupar</button>
-          <button class="btn" id="f-hide" type="button">Ocultar</button>
-          <button class="btn" id="f-lock" type="button">Bloquear</button>
-          <button class="btn" id="f-frame" type="button">Enquadrar</button>
-          <button class="btn" id="f-del" type="button">Excluir</button>
-        </div>
-      </div>
-    </div>
-
-    <div role="tabpanel" id="ftab-proj" aria-labelledby="ft-proj" hidden>
-      <div class="group"><h2>Criatura</h2>
-        <div class="row field"><label for="f-proj-name">Nome</label><input type="text" id="f-proj-name" maxlength="60" autocomplete="off"></div>
-        <p class="hint" id="f-stats"></p>
-        <div class="actions"><button class="btn primary" id="f-save" type="button">Salvar neste navegador</button><button class="btn" id="f-new" type="button">Nova criatura</button></div>
-        <ul id="f-projects"></ul>
-        <p class="hint" id="f-projects-empty">Nenhuma criatura salva ainda. A criatura atual é guardada sozinha a cada alteração.</p></div>
-      <div class="group"><h2>Exportar</h2>
-        <div class="actions">
-          <button class="btn" id="f-png" type="button">Imagem PNG</button>
-          <button class="btn" id="f-glb" type="button">Modelo 3D (GLB)</button>
-          <button class="btn" id="f-json" type="button">Arquivo JSON</button>
-        </div>
-        <p class="hint">O GLB leva todas as peças visíveis como objetos independentes e com nome, sem esqueleto nem animação. O JSON é o formato editável do projeto.</p></div>
-      <div class="group"><h2>Compartilhar como texto</h2>
-        <textarea class="text" id="f-json-box" spellcheck="false" aria-label="JSON da criatura" placeholder="Cole aqui o JSON de uma criatura para carregar."></textarea>
-        <div class="actions"><button class="btn" id="f-copy" type="button">Copiar JSON</button><button class="btn" id="f-load" type="button">Carregar do texto</button></div>
-        <label class="hint" for="f-json-file">Ou abrir um arquivo .json</label>
-        <input type="file" id="f-json-file" accept=".json,application/json"></div>
-    </div>
-  </section>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
@@ -414,8 +219,6 @@ button, select, input { font: inherit; color: inherit; }
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>
 <script>
 /* Núcleo do editor (v2): regiões independentes como no Adobe Fuse, itens, parâmetros, animações e JSON. */
 (function (root, factory) {
@@ -1165,788 +968,6 @@ button, select, input { font: inherit; color: inherit; }
 
 </script>
 <script>
-/* ForjaKeys: lógica pura do editor de keyframes (sem DOM e sem Three.js), para poder ser testada isoladamente.
-   Os ângulos são em graus e somam ao "descanso" de cada junta, como poses e animações procedurais do app. */
-(function (root) {
-  "use strict";
-
-  var JOINTS = ["hips", "spine", "chest", "neck", "head",
-    "armL", "foreL", "handL", "armR", "foreR", "handR",
-    "thighL", "shinL", "footL", "thighR", "shinR", "footR"];
-  var LABELS = {
-    hips: "Quadril", spine: "Coluna", chest: "Peito", neck: "Pescoço", head: "Cabeça",
-    armL: "Ombro E", foreL: "Antebraço E", handL: "Mão E", armR: "Ombro D", foreR: "Antebraço D", handR: "Mão D",
-    thighL: "Coxa E", shinL: "Canela E", footL: "Pé E", thighR: "Coxa D", shinR: "Canela D", footR: "Pé D"
-  };
-  var LIMITS = { rot: 180, hips: 0.5, minDur: 0.5, maxDur: 60, minFps: 12, maxFps: 60, maxKeys: 400 };
-  var EASES = { linear: "Linear", suave: "Suave (entra e sai devagar)", degrau: "Degrau (sem transição)" };
-
-  function num(v, lo, hi, def) {
-    v = parseFloat(v);
-    if (!isFinite(v)) return def;
-    return Math.min(hi, Math.max(lo, v));
-  }
-  function mirrorName(j) {
-    if (/L$/.test(j)) return j.slice(0, -1) + "R";
-    if (/R$/.test(j)) return j.slice(0, -1) + "L";
-    return j;
-  }
-  // Espelha as rotações de um lado para o outro: o eixo X (frente/trás) fica, Y e Z invertem.
-  function mirrorRot(r) { return [r[0], -r[1] === 0 ? 0 : -r[1], -r[2] === 0 ? 0 : -r[2]]; }
-
-  function newClip(name) {
-    return { versao: 1, nome: name || "Animação", duracao: 3, fps: 30, loop: true, ease: "suave", keyframes: [] };
-  }
-  function snapTime(clip, t) {
-    var step = 1 / clip.fps;
-    return Math.round(Math.min(clip.duracao, Math.max(0, t)) / step) * step;
-  }
-  function cleanRot(r) {
-    var o = [0, 0, 0], i;
-    if (!Array.isArray(r)) return o;
-    for (i = 0; i < 3; i++) o[i] = Math.round(num(r[i], -LIMITS.rot, LIMITS.rot, 0) * 100) / 100;
-    return o;
-  }
-  function sortKeys(clip) {
-    clip.keyframes.sort(function (a, b) { return a.tempo - b.tempo; });
-    return clip;
-  }
-  function findKey(clip, t) {
-    var tol = 0.5 / clip.fps, i;
-    for (i = 0; i < clip.keyframes.length; i++) if (Math.abs(clip.keyframes[i].tempo - t) < tol) return i;
-    return -1;
-  }
-
-  // Valida qualquer entrada (JSON do usuário, localStorage) e devolve { ok, clip, notices }.
-  function sanitize(data) {
-    var notices = [];
-    if (typeof data === "string") {
-      try { data = JSON.parse(data); } catch (e) { return { ok: false, error: "O texto não é um JSON válido.", notices: notices }; }
-    }
-    if (!data || typeof data !== "object" || Array.isArray(data) || !Array.isArray(data.keyframes))
-      return { ok: false, error: "Não parece um clipe da Forja: falta a lista de keyframes.", notices: notices };
-    var c = newClip(typeof data.nome === "string" && data.nome.trim() ? data.nome.trim().slice(0, 40) : "Animação");
-    c.duracao = num(data.duracao, LIMITS.minDur, LIMITS.maxDur, 3);
-    c.fps = Math.round(num(data.fps, LIMITS.minFps, LIMITS.maxFps, 30));
-    c.loop = data.loop !== false;
-    c.ease = EASES[data.ease] ? data.ease : "suave";
-    var dropped = 0;
-    data.keyframes.slice(0, LIMITS.maxKeys).forEach(function (k) {
-      if (!k || typeof k !== "object") { dropped++; return; }
-      var t = parseFloat(k.tempo);
-      if (!isFinite(t)) { dropped++; return; }
-      var kf = { tempo: snapTime(c, t), ossos: {} };
-      var ossos = k.ossos && typeof k.ossos === "object" ? k.ossos : {};
-      Object.keys(ossos).forEach(function (j) {
-        if (JOINTS.indexOf(j) === -1) { dropped++; return; }
-        kf.ossos[j] = cleanRot(ossos[j]);
-      });
-      if (k.quadril !== undefined) kf.quadril = Math.round(num(k.quadril, -LIMITS.hips, LIMITS.hips, 0) * 1000) / 1000;
-      var at = findKey(c, kf.tempo);
-      if (at >= 0) { // dois keyframes no mesmo instante: o segundo completa o primeiro
-        Object.keys(kf.ossos).forEach(function (j) { c.keyframes[at].ossos[j] = kf.ossos[j]; });
-        if (kf.quadril !== undefined) c.keyframes[at].quadril = kf.quadril;
-      } else c.keyframes.push(kf);
-    });
-    if (data.keyframes.length > LIMITS.maxKeys) notices.push("Mais de " + LIMITS.maxKeys + " keyframes: o excedente foi ignorado.");
-    if (dropped) notices.push(dropped + " item(ns) inválido(s) foram ignorados.");
-    sortKeys(c);
-    return { ok: true, clip: c, notices: notices };
-  }
-
-  function ease(kind, u) {
-    if (kind === "degrau") return u < 1 ? 0 : 1;
-    if (kind === "suave") return u * u * (3 - 2 * u);
-    return u;
-  }
-  // Cada junta tem a própria trilha: usa só os keyframes que a mencionam; antes do primeiro e depois do último, segura o valor.
-  function trackOf(clip, joint) {
-    var out = [];
-    clip.keyframes.forEach(function (k) {
-      var v = joint === "_quadril" ? (k.quadril === undefined ? null : [k.quadril]) : (k.ossos[joint] || null);
-      if (v) out.push({ t: k.tempo, v: v });
-    });
-    return out;
-  }
-  function sampleTrack(tr, t, kind) {
-    if (!tr.length) return null;
-    if (t <= tr[0].t) return tr[0].v.slice();
-    var last = tr[tr.length - 1];
-    if (t >= last.t) return last.v.slice();
-    var i = 0;
-    while (i < tr.length - 1 && tr[i + 1].t <= t) i++;
-    var a = tr[i], b = tr[i + 1], u = ease(kind, (t - a.t) / (b.t - a.t)), o = [], n;
-    for (n = 0; n < a.v.length; n++) o.push(a.v[n] + (b.v[n] - a.v[n]) * u);
-    return o;
-  }
-  // Pose completa no instante t: { joints: {nome: [x,y,z]}, hipsY }
-  function sample(clip, t) {
-    var res = { joints: {}, hipsY: 0 };
-    keyedJoints(clip).forEach(function (j) {
-      var v = sampleTrack(trackOf(clip, j), t, clip.ease);
-      if (v) res.joints[j] = v;
-    });
-    var q = sampleTrack(trackOf(clip, "_quadril"), t, clip.ease);
-    if (q) res.hipsY = q[0];
-    return res;
-  }
-  function keyedJoints(clip) {
-    var set = {};
-    clip.keyframes.forEach(function (k) { Object.keys(k.ossos).forEach(function (j) { set[j] = true; }); });
-    return JOINTS.filter(function (j) { return set[j]; });
-  }
-  function hasHips(clip) { return clip.keyframes.some(function (k) { return k.quadril !== undefined; }); }
-
-  // Grava (ou substitui) um keyframe em t com a pose de trabalho. Só entram juntas já animadas ou editadas.
-  function record(clip, t, pose, hipsY, editedSet) {
-    var next = JSON.parse(JSON.stringify(clip));
-    t = snapTime(next, t);
-    var want = {};
-    keyedJoints(next).forEach(function (j) { want[j] = true; });
-    Object.keys(editedSet || {}).forEach(function (j) { if (JOINTS.indexOf(j) !== -1) want[j] = true; });
-    var at = findKey(next, t), kf = at >= 0 ? next.keyframes[at] : { tempo: t, ossos: {} };
-    var fresh = Object.keys(want).filter(function (j) { return keyedJoints(next).indexOf(j) === -1; });
-    Object.keys(want).forEach(function (j) { kf.ossos[j] = cleanRot(pose[j]); });
-    if (hasHips(next) || (editedSet && editedSet._quadril)) kf.quadril = Math.round(num(hipsY, -LIMITS.hips, LIMITS.hips, 0) * 1000) / 1000;
-    if (at < 0) {
-      if (next.keyframes.length >= LIMITS.maxKeys) return { clip: clip, error: "Limite de " + LIMITS.maxKeys + " keyframes." };
-      next.keyframes.push(kf);
-    }
-    sortKeys(next);
-    // junta que entra no clipe depois do começo: o primeiro keyframe a prende na posição de descanso,
-    // senão ela ficaria parada no valor novo desde o instante zero
-    var first = next.keyframes[0];
-    if (first.tempo < t - 0.5 / next.fps) {
-      fresh.forEach(function (j) { if (!first.ossos[j]) first.ossos[j] = [0, 0, 0]; });
-      if (kf.quadril !== undefined && first.quadril === undefined && !hasHipsBefore(clip)) first.quadril = 0;
-    }
-    return { clip: next, index: findKey(next, t) };
-  }
-  function hasHipsBefore(clip) { return hasHips(clip); }
-  function removeKey(clip, index) {
-    var next = JSON.parse(JSON.stringify(clip));
-    if (index < 0 || index >= next.keyframes.length) return clip;
-    next.keyframes.splice(index, 1);
-    return next;
-  }
-  function moveKey(clip, index, t) {
-    var next = JSON.parse(JSON.stringify(clip));
-    if (index < 0 || index >= next.keyframes.length) return { clip: clip, error: "Keyframe inexistente." };
-    t = snapTime(next, t);
-    var at = findKey(next, t);
-    if (at >= 0 && at !== index) return { clip: clip, error: "Já existe um keyframe nesse instante." };
-    next.keyframes[index].tempo = t;
-    return { clip: sortKeys(next) };
-  }
-  function setDuration(clip, d) {
-    var next = JSON.parse(JSON.stringify(clip));
-    next.duracao = num(d, LIMITS.minDur, LIMITS.maxDur, next.duracao);
-    next.keyframes = next.keyframes.filter(function (k) { return k.tempo <= next.duracao + 1e-9; });
-    return next;
-  }
-  // Repete o primeiro keyframe no fim do clipe para o ciclo fechar sem salto.
-  function closeLoop(clip) {
-    if (clip.keyframes.length < 2) return { clip: clip, error: "Grave pelo menos dois keyframes." };
-    var next = JSON.parse(JSON.stringify(clip)), first = next.keyframes[0], endT = snapTime(next, next.duracao);
-    var at = findKey(next, endT), kf = at >= 0 ? next.keyframes[at] : { tempo: endT, ossos: {} };
-    if (at >= 0 && at === 0) return { clip: clip, error: "O clipe precisa de duração maior que o primeiro keyframe." };
-    Object.keys(first.ossos).forEach(function (j) { kf.ossos[j] = first.ossos[j].slice(); });
-    if (first.quadril !== undefined) kf.quadril = first.quadril;
-    if (at < 0) next.keyframes.push(kf);
-    return { clip: sortKeys(next) };
-  }
-  // Converte uma animação procedural (função animate) em keyframes editáveis.
-  function fromProcedural(animateFn, name, period, speed, steps, label) {
-    var c = newClip(label || name);
-    c.duracao = Math.min(LIMITS.maxDur, Math.max(LIMITS.minDur, period / (speed || 1)));
-    c.ease = "suave";
-    var n = Math.max(4, steps || 8), i, t;
-    for (i = 0; i <= n; i++) {
-      t = (i / n) * c.duracao;
-      var a = animateFn(name, t, speed);
-      if (!a) return null;
-      var kf = { tempo: snapTime(c, t), ossos: {}, quadril: Math.round(a.hipsY * 1000) / 1000 };
-      Object.keys(a.joints).forEach(function (j) { if (JOINTS.indexOf(j) !== -1) kf.ossos[j] = cleanRot(a.joints[j]); });
-      c.keyframes.push(kf);
-    }
-    // todas as juntas citadas em algum quadro entram em todos, para a trilha nunca ficar "furada"
-    var all = {};
-    c.keyframes.forEach(function (k) { Object.keys(k.ossos).forEach(function (j) { all[j] = true; }); });
-    c.keyframes.forEach(function (k) { Object.keys(all).forEach(function (j) { if (!k.ossos[j]) k.ossos[j] = [0, 0, 0]; }); });
-    return c;
-  }
-  // Amostra o clipe em intervalos regulares (para exportar trilhas de quaternion que batem com a prévia).
-  function bake(clip) {
-    var n = Math.max(2, Math.round(clip.duracao * clip.fps)), times = [], frames = [], i;
-    for (i = 0; i <= n; i++) {
-      var t = (i / n) * clip.duracao;
-      times.push(t);
-      frames.push(sample(clip, t));
-    }
-    return { times: times, frames: frames };
-  }
-
-  var api = {
-    JOINTS: JOINTS, LABELS: LABELS, LIMITS: LIMITS, EASES: EASES,
-    newClip: newClip, sanitize: sanitize, sample: sample, record: record, removeKey: removeKey, moveKey: moveKey,
-    setDuration: setDuration, closeLoop: closeLoop, fromProcedural: fromProcedural, bake: bake,
-    keyedJoints: keyedJoints, hasHips: hasHips, findKey: findKey, snapTime: snapTime, mirrorName: mirrorName, mirrorRot: mirrorRot,
-    cleanRot: cleanRot
-  };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.ForjaKeys = api;
-})(typeof window !== "undefined" ? window : this);
-
-</script>
-<script>
-/* ForjaRig: mapeamento de ossos de um GLB humanoide para as juntas da Forja e retarget de rotações.
-   Puro (sem Three.js): quaternions são [x, y, z, w]. Escrito do zero; não usa código de nenhum projeto externo. */
-(function (root) {
-  "use strict";
-
-  var JOINTS = ["hips", "spine", "chest", "neck", "head",
-    "armL", "foreL", "handL", "armR", "foreR", "handR",
-    "thighL", "shinL", "footL", "thighR", "shinR", "footR"];
-
-  // ---------- nomes ----------
-  var SKIP = { thumb: 1, index: 1, middle: 1, ring: 1, pinky: 1, little: 1, toe: 1, toes: 1, twist: 1, roll: 1, ik: 1, pole: 1,
-    corrective: 1, helper: 1, end: 1, tip: 1, eye: 1, eyes: 1, jaw: 1, tongue: 1, ball: 1, clavicle: 1, shoulder: 1, finger: 1,
-    breast: 1, bust: 1, tail: 1, cloth: 1, skirt: 1, hair: 1 };
-  var ROLES = {
-    hips: ["hips", "pelvis", "hip"], spine: ["spine"], chest: ["chest", "upperchest"], neck: ["neck"], head: ["head"],
-    arm: ["upperarm", "arm", "uparm"], fore: ["forearm", "lowerarm", "lowarm"], hand: ["hand"],
-    thigh: ["thigh", "upleg", "upperleg", "uleg"], shin: ["calf", "shin", "lowerleg", "lowleg", "leg"], foot: ["foot"]
-  };
-
-  function tokens(raw) {
-    var s = String(raw).replace(/^.*[:|]/, "");
-    s = s.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/([A-Za-z])(\d)/g, "$1 $2").replace(/(\d)([A-Za-z])/g, "$1 $2");
-    return s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
-  }
-  // Devolve { role, side, order } ou null. side: "L", "R" ou "".
-  function classify(raw) {
-    var t = tokens(raw), side = "", core = [], order = 0, i;
-    for (i = 0; i < t.length; i++) {
-      if (t[i] === "mixamorig") continue;
-      if (t[i] === "l" || t[i] === "left") { side = side || "L"; continue; }
-      if (t[i] === "r" || t[i] === "right") { side = side || "R"; continue; }
-      if (/^\d+$/.test(t[i])) { order = parseInt(t[i], 10); continue; }
-      if (SKIP[t[i]]) return null;
-      core.push(t[i]);
-    }
-    var c = core.join(""), role = null;
-    Object.keys(ROLES).forEach(function (r) { if (!role && ROLES[r].indexOf(c) !== -1) role = r; });
-    return role ? { role: role, side: side, order: order } : null;
-  }
-  var CENTER = { hips: 1, spine: 1, chest: 1, neck: 1, head: 1 };
-  var SIDED = { arm: "arm", fore: "fore", hand: "hand", thigh: "thigh", shin: "shin", foot: "foot" };
-
-  // names: lista em ordem de hierarquia. Devolve { map: {juntaDaForja: nomeDoOsso}, missing: [...] }.
-  function mapBones(names) {
-    var map = {}, spines = [];
-    names.forEach(function (n) {
-      var c = classify(n);
-      if (!c) return;
-      if (c.role === "spine") { spines.push({ name: n, order: c.order }); return; }
-      if (CENTER[c.role]) { if (!map[c.role]) map[c.role] = n; return; }
-      if (!c.side) return;
-      var j = SIDED[c.role] + c.side;
-      if (!map[j]) map[j] = n;
-    });
-    if (spines.length) {
-      spines.sort(function (a, b) { return a.order - b.order; });
-      map.spine = spines[0].name;
-      if (!map.chest && spines.length > 1) map.chest = spines[Math.min(spines.length - 1, Math.ceil(spines.length / 2))].name;
-    }
-    return { map: map, missing: JOINTS.filter(function (j) { return !map[j]; }) };
-  }
-
-  // ---------- quaternions ----------
-  var ID = [0, 0, 0, 1];
-  function mul(a, b) {
-    return [
-      a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1],
-      a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0],
-      a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3],
-      a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]
-    ];
-  }
-  function inv(q) { return [-q[0], -q[1], -q[2], q[3]]; }
-  function norm(q) {
-    var l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
-    return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
-  }
-  function rot(q, v) {
-    var p = mul(mul(q, [v[0], v[1], v[2], 0]), inv(q));
-    return [p[0], p[1], p[2]];
-  }
-  function unit(v) { var l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }
-  function fromUnitVectors(a, b) {
-    var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    if (d < -0.999999) { // opostos: gira meio giro em torno de qualquer eixo perpendicular
-      var ax = Math.abs(a[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0];
-      var p = unit([a[1] * ax[2] - a[2] * ax[1], a[2] * ax[0] - a[0] * ax[2], a[0] * ax[1] - a[1] * ax[0]]);
-      return [p[0], p[1], p[2], 0];
-    }
-    return norm([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0], 1 + d]);
-  }
-  // Mesma ordem do Euler "XYZ" do Three.js (q = qx * qy * qz), em graus.
-  function fromEulerDeg(x, y, z) {
-    var d = Math.PI / 180, c1 = Math.cos(x * d / 2), c2 = Math.cos(y * d / 2), c3 = Math.cos(z * d / 2);
-    var s1 = Math.sin(x * d / 2), s2 = Math.sin(y * d / 2), s3 = Math.sin(z * d / 2);
-    return [
-      s1 * c2 * c3 + c1 * s2 * s3,
-      c1 * s2 * c3 - s1 * c2 * s3,
-      c1 * c2 * s3 + s1 * s2 * c3,
-      c1 * c2 * c3 - s1 * s2 * s3
-    ];
-  }
-
-  // ---------- retarget ----------
-  // bones: [{ name, parent (nome ou null), worldQ, worldPos, localQ }] no repouso. Só as juntas mapeadas entram no resultado.
-  var CHILD = { armL: "foreL", foreL: "handL", thighL: "shinL", shinL: "footL", armR: "foreR", foreR: "handR", thighR: "shinR", shinR: "footR" };
-  // quem herda a correção de repouso de quem (mão acompanha o antebraço, pé acompanha a canela)
-  var UP = { foreL: "armL", foreR: "armR", handL: "foreL", handR: "foreR", shinL: "thighL", shinR: "thighR", footL: "shinL", footR: "shinR" };
-
-  // Fórmula: local = Wp^-1 * Gp^-1 * qd * Gc * Wp * repouso
-  //   Wp: orientação de repouso do pai no mundo; qd: rotação pedida pela Forja (referencial do modelo, em cadeia);
-  //   Gc: correção que deixa este segmento reto para baixo; Gp: a do pai (sai do referencial do filho para o offset não girar com ela).
-  function prepare(bones, map, normalize) {
-    var by = {}, out = {}, G = {};
-    bones.forEach(function (b) { by[b.name] = b; });
-    Object.keys(CHILD).forEach(function (j) {
-      var b = by[map[j]], c = by[map[CHILD[j]]];
-      if (!normalize || !b || !c) return;
-      var d = [c.worldPos[0] - b.worldPos[0], c.worldPos[1] - b.worldPos[1], c.worldPos[2] - b.worldPos[2]];
-      if (Math.hypot(d[0], d[1], d[2]) < 1e-9) return;
-      G[j] = fromUnitVectors(unit(d), [0, -1, 0]);
-    });
-    JOINTS.forEach(function (j) {
-      var b = by[map[j]];
-      if (!b) return;
-      var par = b.parent && by[b.parent];
-      var Gp = UP[j] && G[UP[j]] ? G[UP[j]] : ID;
-      var Gc = G[j] ? G[j] : (UP[j] && G[UP[j]] ? G[UP[j]] : ID);
-      out[j] = { bone: b.name, Wp: par ? par.worldQ : ID, restLocal: b.localQ, Gp: Gp, Gc: Gc, fixed: !!G[j] };
-    });
-    return out;
-  }
-  // offsets: { juntaDaForja: [x, y, z] } em graus. Devolve { nomeDoOsso: quaternionLocal }.
-  function pose(prep, offsets) {
-    var res = {};
-    Object.keys(prep).forEach(function (j) {
-      var p = prep[j], o = offsets && offsets[j] ? offsets[j] : [0, 0, 0];
-      var qd = fromEulerDeg(o[0], o[1], o[2]);
-      var m = mul(mul(inv(p.Wp), inv(p.Gp)), mul(mul(qd, p.Gc), mul(p.Wp, p.restLocal)));
-      res[p.bone] = norm(m);
-    });
-    return res;
-  }
-
-  var api = {
-    JOINTS: JOINTS, classify: classify, mapBones: mapBones, prepare: prepare, pose: pose,
-    q: { mul: mul, inv: inv, rot: rot, fromUnitVectors: fromUnitVectors, fromEulerDeg: fromEulerDeg, norm: norm }
-  };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.ForjaRig = api;
-})(typeof window !== "undefined" ? window : this);
-
-</script>
-<script>
-/* ForjaFree: núcleo puro do Criador Livre. Sem DOM e sem Three.js, para poder ser testado isoladamente.
-   A criatura é uma lista de instâncias independentes (id estável, categoria só como metadado, hierarquia opcional).
-   Edições geram "mudanças" {id, before, after, index}, que se aplicam e se desfazem sem copiar o documento inteiro. */
-(function (root) {
-  "use strict";
-
-  var FORMAT = "forja-creature", VERSION = 1;
-  var LIMITS = { instances: 500, pos: 100, rot: 360, scaleMin: 0.001, scaleMax: 100, name: 60 };
-
-  var CATEGORIES = [
-    ["head", "Cabeça"], ["torso", "Tronco"], ["arm", "Braço"], ["hand", "Mão"], ["leg", "Perna"], ["foot", "Pé"], ["wing", "Asa"],
-    ["tail", "Cauda"], ["tentacle", "Tentáculo"], ["horn", "Chifre"], ["eye", "Olho"], ["mouth", "Boca"], ["shell", "Carapaça"],
-    ["spike", "Espinho"], ["accessory", "Acessório"], ["generic", "Genérico"]
-  ];
-  var CAT_IDS = CATEGORIES.map(function (c) { return c[0]; });
-
-  function P(label, min, max, step, def, int) { return { label: label, min: min, max: max, step: step, def: def, int: !!int }; }
-  var PRIMS = {
-    caixa: { label: "Caixa", params: { w: P("Largura", 0.02, 6, 0.01, 0.4), h: P("Altura", 0.02, 6, 0.01, 0.4), d: P("Profundidade", 0.02, 6, 0.01, 0.4) } },
-    esfera: { label: "Esfera", params: { r: P("Raio", 0.01, 3, 0.01, 0.25), seg: P("Segmentos", 4, 40, 1, 16, true) } },
-    cilindro: { label: "Cilindro", params: { rt: P("Raio de cima", 0, 3, 0.01, 0.1), rb: P("Raio de baixo", 0, 3, 0.01, 0.1), h: P("Altura", 0.02, 6, 0.01, 0.6), seg: P("Lados", 3, 40, 1, 14, true) } },
-    cone: { label: "Cone", params: { r: P("Raio", 0.01, 3, 0.01, 0.12), h: P("Altura", 0.02, 6, 0.01, 0.4), seg: P("Lados", 3, 40, 1, 12, true) } },
-    prisma: { label: "Prisma", params: { r: P("Raio", 0.01, 3, 0.01, 0.2), h: P("Altura", 0.02, 6, 0.01, 0.5), seg: P("Lados", 3, 12, 1, 6, true) } },
-    toro: { label: "Toro (anel)", params: { r: P("Raio do anel", 0.03, 3, 0.01, 0.3), tube: P("Espessura", 0.01, 1, 0.01, 0.08), seg: P("Segmentos", 4, 40, 1, 16, true) } },
-    plano: { label: "Plano", params: { w: P("Largura", 0.02, 6, 0.01, 0.8), h: P("Altura", 0.02, 6, 0.01, 0.5) } },
-    tentaculo: { label: "Tentáculo / chifre / cauda", params: {
-      len: P("Comprimento", 0.05, 6, 0.01, 1), r0: P("Raio da base", 0.005, 1, 0.005, 0.1), r1: P("Raio da ponta", 0, 1, 0.005, 0.02),
-      bend: P("Curvatura (graus)", -360, 360, 1, 60), seg: P("Lados", 3, 20, 1, 8, true), rings: P("Anéis", 3, 40, 1, 14, true) } }
-  };
-  var PRIM_IDS = Object.keys(PRIMS);
-
-  var PRESETS = [
-    { id: "cabeca", label: "Cabeça", category: "head", prim: "esfera", params: { r: 0.22 }, color: "#8a9a6a" },
-    { id: "tronco", label: "Tronco", category: "torso", prim: "esfera", params: { r: 0.35 }, scale: [1, 1.3, 0.8], color: "#7a6a58" },
-    { id: "olho", label: "Olho", category: "eye", prim: "esfera", params: { r: 0.05, seg: 12 }, color: "#f2efc8" },
-    { id: "boca", label: "Dente", category: "mouth", prim: "cone", params: { r: 0.025, h: 0.12, seg: 6 }, color: "#efe8d0" },
-    { id: "braco", label: "Braço", category: "arm", prim: "cilindro", params: { rt: 0.055, rb: 0.07, h: 0.6 }, color: "#8a9a6a" },
-    { id: "perna", label: "Perna", category: "leg", prim: "cilindro", params: { rt: 0.08, rb: 0.1, h: 0.8 }, color: "#8a9a6a" },
-    { id: "mao", label: "Mão", category: "hand", prim: "esfera", params: { r: 0.07, seg: 10 }, color: "#8a9a6a" },
-    { id: "pe", label: "Pé", category: "foot", prim: "caixa", params: { w: 0.14, h: 0.07, d: 0.26 }, color: "#6e6e5c" },
-    { id: "tentaculo", label: "Tentáculo", category: "tentacle", prim: "tentaculo", params: { len: 1, r0: 0.09, r1: 0.015, bend: 80 }, color: "#a05a8a" },
-    { id: "chifre", label: "Chifre", category: "horn", prim: "tentaculo", params: { len: 0.4, r0: 0.06, r1: 0, bend: 40, rings: 8 }, color: "#e6dcc0" },
-    { id: "cauda", label: "Cauda", category: "tail", prim: "tentaculo", params: { len: 1.2, r0: 0.12, r1: 0.02, bend: 30 }, color: "#8a9a6a" },
-    { id: "espinho", label: "Espinho", category: "spike", prim: "cone", params: { r: 0.05, h: 0.3, seg: 6 }, color: "#d8d0b0" },
-    { id: "placa", label: "Placa / carapaça", category: "shell", prim: "caixa", params: { w: 0.3, h: 0.3, d: 0.04 }, color: "#5a6a5a" },
-    { id: "asa", label: "Asa (membrana)", category: "wing", prim: "plano", params: { w: 1, h: 0.6 }, color: "#6a3a4a", double: true }
-  ];
-
-  // ---------- utilidades ----------
-  function clone(o) { return JSON.parse(JSON.stringify(o)); }
-  function num(v, lo, hi, def) { v = parseFloat(v); if (!isFinite(v)) return def; return Math.min(hi, Math.max(lo, v)); }
-  function rd(v) { return Math.round(v * 10000) / 10000; }
-  function vec3(a, lo, hi, def) {
-    var o = [], i;
-    for (i = 0; i < 3; i++) o.push(rd(num(Array.isArray(a) ? a[i] : undefined, lo, hi, def[i])));
-    return o;
-  }
-  function scale3(a) {
-    var o = [], i, v;
-    for (i = 0; i < 3; i++) {
-      v = parseFloat(Array.isArray(a) ? a[i] : undefined);
-      if (!isFinite(v) || v === 0) v = 1;
-      var s = v < 0 ? -1 : 1, m = Math.min(LIMITS.scaleMax, Math.max(LIMITS.scaleMin, Math.abs(v)));
-      o.push(rd(s * m));
-    }
-    return o;
-  }
-  var HEX = /^#[0-9a-fA-F]{6}$/;
-  function cleanName(n, fallback) {
-    n = typeof n === "string" ? n.trim().slice(0, LIMITS.name) : "";
-    return n || fallback;
-  }
-  function cleanParams(prim, params) {
-    var spec = PRIMS[prim].params, out = {};
-    Object.keys(spec).forEach(function (k) {
-      var s = spec[k], v = num(params && params[k], s.min, s.max, s.def);
-      out[k] = s.int ? Math.round(v) : rd(v);
-    });
-    return out;
-  }
-  function cleanSource(src) {
-    if (src && src.type === "primitive" && PRIMS[src.prim]) return { type: "primitive", prim: src.prim, params: cleanParams(src.prim, src.params) };
-    if (src && src.type === "group") return { type: "group" };
-    if (src && src.type === "file" && typeof src.assetId === "string" && src.assetId) return { type: "file", assetId: src.assetId.slice(0, 120) };
-    return null;
-  }
-
-  // ---------- documento ----------
-  function newDoc(name) {
-    return { format: FORMAT, version: VERSION, name: cleanName(name, "Criatura sem nome"), settings: { style: "modern" }, counter: 0, instances: [] };
-  }
-  function find(doc, id) {
-    for (var i = 0; i < doc.instances.length; i++) if (doc.instances[i].id === id) return doc.instances[i];
-    return null;
-  }
-  function indexOf(doc, id) {
-    for (var i = 0; i < doc.instances.length; i++) if (doc.instances[i].id === id) return i;
-    return -1;
-  }
-  function children(doc, id) { return doc.instances.filter(function (x) { return x.parentId === id; }); }
-  function descendants(doc, id) {
-    var out = [], stack = [id], seen = {};
-    while (stack.length) {
-      var cur = stack.pop();
-      children(doc, cur).forEach(function (c) { if (!seen[c.id]) { seen[c.id] = 1; out.push(c); stack.push(c.id); } });
-    }
-    return out;
-  }
-  function isAncestor(doc, maybeAncestor, id) {
-    var cur = find(doc, id), guard = 0;
-    while (cur && cur.parentId && guard++ < 1000) {
-      if (cur.parentId === maybeAncestor) return true;
-      cur = find(doc, cur.parentId);
-    }
-    return false;
-  }
-  // Lista em ordem de árvore: [{ inst, depth }]
-  function tree(doc) {
-    var out = [];
-    function walk(parentId, depth) {
-      doc.instances.forEach(function (x) { if ((x.parentId || null) === parentId) { out.push({ inst: x, depth: depth }); walk(x.id, depth + 1); } });
-    }
-    walk(null, 0);
-    return out;
-  }
-  function makeInstance(doc, spec) {
-    var src = cleanSource(spec.source) || { type: "primitive", prim: "esfera", params: cleanParams("esfera", {}) };
-    var id = "p" + (doc.counter + 1);
-    var t = spec.transform || {};
-    return {
-      id: id, name: cleanName(spec.name, src.type === "primitive" ? PRIMS[src.prim].label : src.type === "group" ? "Grupo" : "Peça"),
-      category: CAT_IDS.indexOf(spec.category) !== -1 ? spec.category : "generic",
-      source: src,
-      transform: { position: vec3(t.position, -LIMITS.pos, LIMITS.pos, [0, 0, 0]), rotation: vec3(t.rotation, -LIMITS.rot, LIMITS.rot, [0, 0, 0]), scale: scale3(t.scale) },
-      color: HEX.test(spec.color || "") ? spec.color.toLowerCase() : null,
-      double: !!spec.double,
-      parentId: spec.parentId && find(doc, spec.parentId) ? spec.parentId : null,
-      visible: spec.visible !== false, locked: !!spec.locked
-    };
-  }
-  function withChanges(doc, changes, extra) {
-    var next = clone(doc);
-    if (extra) Object.keys(extra).forEach(function (k) { next[k] = extra[k]; });
-    changes.forEach(function (c) {
-      var i = indexOf(next, c.id);
-      if (c.after === null) { if (i !== -1) next.instances.splice(i, 1); }
-      else if (c.before === null) { next.instances.splice(Math.min(c.index, next.instances.length), 0, clone(c.after)); }
-      else if (i !== -1) next.instances[i] = clone(c.after);
-    });
-    return next;
-  }
-  // Aplica uma lista de mudanças ("do") ou a desfaz ("undo"). Devolve { doc, changes } com as mudanças já na direção aplicada.
-  function applyChanges(doc, changes, dir) {
-    var list = dir === "undo" ? changes.slice().reverse().map(function (c) { return { id: c.id, before: c.after, after: c.before, index: c.index }; }) : changes;
-    return { doc: withChanges(doc, list), changes: list };
-  }
-
-  // ---------- comandos (cada um devolve { doc, changes, id? } ou { error }) ----------
-  function add(doc, spec) {
-    if (doc.instances.length >= LIMITS.instances) return { error: "Limite de " + LIMITS.instances + " peças." };
-    var inst = makeInstance(doc, spec);
-    var ch = [{ id: inst.id, before: null, after: inst, index: doc.instances.length }];
-    return { doc: withChanges(doc, ch, { counter: doc.counter + 1 }), changes: ch, id: inst.id };
-  }
-  function addPreset(doc, presetId, offset) {
-    var pr = PRESETS.filter(function (p) { return p.id === presetId; })[0];
-    if (!pr) return { error: "Peça desconhecida." };
-    var o = offset || [0, 0, 0];
-    return add(doc, { name: pr.label, category: pr.category, source: { type: "primitive", prim: pr.prim, params: pr.params }, color: pr.color, double: pr.double,
-      transform: { position: [o[0], o[1], o[2]], scale: pr.scale || [1, 1, 1] } });
-  }
-  function addPrimitive(doc, prim, offset) {
-    if (!PRIMS[prim]) return { error: "Forma desconhecida." };
-    var o = offset || [0, 0, 0];
-    return add(doc, { name: PRIMS[prim].label, category: "generic", source: { type: "primitive", prim: prim, params: {} }, color: "#9aa4ae", transform: { position: [o[0], o[1], o[2]] } });
-  }
-  function addGroup(doc, offset) {
-    var o = offset || [0, 0, 0];
-    return add(doc, { name: "Grupo", category: "generic", source: { type: "group" }, transform: { position: [o[0], o[1], o[2]] } });
-  }
-  function remove(doc, id) {
-    var root = find(doc, id);
-    if (!root) return { error: "Peça inexistente." };
-    var ids = [id].concat(descendants(doc, id).map(function (d) { return d.id; }));
-    var ch = ids.map(function (x) { return { id: x, before: clone(find(doc, x)), after: null, index: indexOf(doc, x) }; });
-    // índices decrescentes: ao desfazer (lista invertida) cada peça volta à sua posição original, de baixo para cima
-    ch.sort(function (a, b) { return b.index - a.index; });
-    return { doc: withChanges(doc, ch), changes: ch };
-  }
-  // patch: { name, category, color, visible, locked, double, transform: {position,rotation,scale}, params: {...} }
-  function update(doc, id, patch) {
-    var cur = find(doc, id);
-    if (!cur) return { error: "Peça inexistente." };
-    var next = clone(cur);
-    if (patch.name !== undefined) next.name = cleanName(patch.name, cur.name);
-    if (patch.category !== undefined && CAT_IDS.indexOf(patch.category) !== -1) next.category = patch.category;
-    if (patch.color !== undefined) next.color = HEX.test(patch.color || "") ? patch.color.toLowerCase() : null;
-    if (patch.visible !== undefined) next.visible = !!patch.visible;
-    if (patch.locked !== undefined) next.locked = !!patch.locked;
-    if (patch.double !== undefined) next.double = !!patch.double;
-    if (patch.transform) {
-      var t = patch.transform;
-      if (t.position) next.transform.position = vec3(t.position, -LIMITS.pos, LIMITS.pos, cur.transform.position);
-      if (t.rotation) next.transform.rotation = vec3(t.rotation, -LIMITS.rot, LIMITS.rot, cur.transform.rotation);
-      if (t.scale) next.transform.scale = scale3(t.scale.map(function (v, i) { return parseFloat(v) === 0 ? cur.transform.scale[i] : v; }));
-    }
-    if (patch.params && cur.source.type === "primitive") {
-      var merged = Object.assign({}, cur.source.params, patch.params);
-      next.source = { type: "primitive", prim: cur.source.prim, params: cleanParams(cur.source.prim, merged) };
-    }
-    if (JSON.stringify(next) === JSON.stringify(cur)) return { doc: doc, changes: [] };
-    var ch = [{ id: id, before: clone(cur), after: next, index: indexOf(doc, id) }];
-    return { doc: withChanges(doc, ch), changes: ch };
-  }
-  function reparent(doc, id, parentId) {
-    var cur = find(doc, id);
-    if (!cur) return { error: "Peça inexistente." };
-    parentId = parentId || null;
-    if (parentId) {
-      if (!find(doc, parentId)) return { error: "Pai inexistente." };
-      if (parentId === id || isAncestor(doc, id, parentId)) return { error: "Uma peça não pode ser filha de si mesma nem de uma descendente." };
-    }
-    if ((cur.parentId || null) === parentId) return { doc: doc, changes: [] };
-    var next = clone(cur); next.parentId = parentId;
-    var ch = [{ id: id, before: clone(cur), after: next, index: indexOf(doc, id) }];
-    return { doc: withChanges(doc, ch), changes: ch };
-  }
-  // Copia a peça e seus descendentes com ids novos; a cópia da raiz sai um pouco deslocada.
-  function duplicate(doc, id) {
-    var root = find(doc, id);
-    if (!root) return { error: "Peça inexistente." };
-    var group = [root].concat(descendants(doc, id));
-    if (doc.instances.length + group.length > LIMITS.instances) return { error: "Limite de " + LIMITS.instances + " peças." };
-    var counter = doc.counter, map = {}, ch = [], idx = doc.instances.length;
-    group.forEach(function (g) { counter++; map[g.id] = "p" + counter; });
-    group.forEach(function (g) {
-      var c = clone(g);
-      c.id = map[g.id];
-      c.parentId = g.id === id ? g.parentId : map[g.parentId];
-      if (g.id === id) {
-        c.name = cleanName(g.name + " (cópia)", g.name);
-        c.transform.position = [rd(c.transform.position[0] + 0.15), c.transform.position[1], c.transform.position[2]];
-      }
-      ch.push({ id: c.id, before: null, after: c, index: idx++ });
-    });
-    return { doc: withChanges(doc, ch, { counter: counter }), changes: ch, id: map[id] };
-  }
-
-  // Junta várias mudanças sequenciais (cada uma calculada sobre o resultado da anterior) num único passo de histórico.
-  function combine(steps) {
-    var doc = null, changes = [];
-    steps.forEach(function (s) { doc = s.doc; changes = changes.concat(s.changes); });
-    return { doc: doc, changes: changes };
-  }
-  // Põe a peça dentro de um grupo novo, na mesma posição; a pose no espaço do pai não muda.
-  function groupSelected(doc, id) {
-    var cur = find(doc, id);
-    if (!cur) return { error: "Peça inexistente." };
-    var a = add(doc, { name: "Grupo", category: cur.category, source: { type: "group" }, parentId: cur.parentId, transform: { position: cur.transform.position.slice() } });
-    if (a.error) return a;
-    var r = reparent(a.doc, id, a.id), u = update(r.doc, id, { transform: { position: [0, 0, 0] } });
-    var c = combine([a, r, u]);
-    c.id = a.id;
-    return c;
-  }
-  // Cópia refletida no plano X=0 do pai: posição.x, rotação Y/Z e escala.x trocam de sinal (vale para o espaço local do pai).
-  function mirror(doc, id) {
-    var cur = find(doc, id);
-    if (!cur) return { error: "Peça inexistente." };
-    var d = duplicate(doc, id);
-    if (d.error) return d;
-    var t = cur.transform;
-    var u = update(d.doc, d.id, { name: cur.name + " (espelho)", transform: {
-      position: [-t.position[0], t.position[1], t.position[2]], rotation: [t.rotation[0], -t.rotation[1], -t.rotation[2]], scale: [-t.scale[0], t.scale[1], t.scale[2]] } });
-    var c = combine([d, u]);
-    c.id = d.id;
-    return c;
-  }
-
-  // ---------- histórico ----------
-  function newHistory() { return { undo: [], redo: [] }; }
-  function record(h, changes) {
-    if (!changes || !changes.length) return h;
-    h.undo.push(changes);
-    if (h.undo.length > 200) h.undo.shift();
-    h.redo = [];
-    return h;
-  }
-  function undo(h, doc) {
-    if (!h.undo.length) return null;
-    var ch = h.undo.pop(), r = applyChanges(doc, ch, "undo");
-    h.redo.push(ch);
-    return r;
-  }
-  function redo(h, doc) {
-    if (!h.redo.length) return null;
-    var ch = h.redo.pop(), r = applyChanges(doc, ch, "do");
-    h.undo.push(ch);
-    return r;
-  }
-
-  // ---------- JSON ----------
-  function sanitize(data) {
-    var notices = [];
-    if (typeof data === "string") {
-      try { data = JSON.parse(data); } catch (e) { return { ok: false, error: "O texto não é um JSON válido.", notices: notices }; }
-    }
-    if (!data || typeof data !== "object" || Array.isArray(data) || data.format !== FORMAT || !Array.isArray(data.instances))
-      return { ok: false, error: "Não parece um projeto do Criador Livre.", notices: notices };
-    if (typeof data.version === "number" && data.version > VERSION) return { ok: false, error: "Projeto de uma versão mais nova da Forja.", notices: notices };
-    var doc = newDoc(data.name);
-    doc.settings.style = data.settings && data.settings.style === "ps2" ? "ps2" : "modern";
-    var seen = {}, dropped = 0, maxN = 0;
-    data.instances.slice(0, LIMITS.instances).forEach(function (x) {
-      if (!x || typeof x !== "object" || typeof x.id !== "string" || !x.id || seen[x.id]) { dropped++; return; }
-      var src = cleanSource(x.source);
-      if (!src) { dropped++; return; }
-      seen[x.id] = 1;
-      var m = /^p(\d+)$/.exec(x.id);
-      if (m) maxN = Math.max(maxN, parseInt(m[1], 10));
-      var t = x.transform || {};
-      doc.instances.push({
-        id: x.id, name: cleanName(x.name, "Peça"), category: CAT_IDS.indexOf(x.category) !== -1 ? x.category : "generic", source: src,
-        transform: { position: vec3(t.position, -LIMITS.pos, LIMITS.pos, [0, 0, 0]), rotation: vec3(t.rotation, -LIMITS.rot, LIMITS.rot, [0, 0, 0]), scale: scale3(t.scale) },
-        color: HEX.test(x.color || "") ? x.color.toLowerCase() : (x.materialOverrides && HEX.test(x.materialOverrides.color || "") ? x.materialOverrides.color.toLowerCase() : null),
-        double: !!x.double, parentId: typeof x.parentId === "string" ? x.parentId : null, visible: x.visible !== false, locked: !!x.locked
-      });
-    });
-    // pais inexistentes e ciclos viram raiz
-    var bad = 0;
-    doc.instances.forEach(function (x) {
-      if (x.parentId && (!find(doc, x.parentId) || x.parentId === x.id)) { x.parentId = null; bad++; }
-    });
-    doc.instances.forEach(function (x) {
-      if (x.parentId && isAncestor(doc, x.id, x.parentId)) { x.parentId = null; bad++; }
-    });
-    doc.counter = Math.max(maxN, parseInt(data.counter, 10) || 0, doc.instances.length);
-    if (dropped) notices.push(dropped + " peça(s) inválida(s) foram ignoradas.");
-    if (data.instances.length > LIMITS.instances) notices.push("Mais de " + LIMITS.instances + " peças: o excedente foi ignorado.");
-    if (bad) notices.push(bad + " vínculo(s) de hierarquia inválido(s) foram desfeitos.");
-    return { ok: true, doc: doc, notices: notices };
-  }
-  function serialize(doc) { return JSON.stringify(doc); }
-
-  // ---------- geometria do tentáculo (sem Three.js) ----------
-  // Cresce ao longo de +Y a partir da origem e curva no plano XY. Devolve { positions: [..], indices: [..] }.
-  function tentacle(p, reduce) {
-    p = cleanParams("tentaculo", p);
-    var seg = reduce ? Math.max(3, Math.round(p.seg / 2)) : p.seg, rings = reduce ? Math.max(3, Math.round(p.rings / 2)) : p.rings;
-    var bend = p.bend * Math.PI / 180, pos = [], idx = [], i, j;
-    for (i = 0; i <= rings; i++) {
-      var t = i / rings, a = bend * t, cx, cy, nx, ny;
-      if (Math.abs(bend) < 1e-6) { cx = 0; cy = p.len * t; nx = 1; ny = 0; }
-      else {
-        var R = p.len / bend;            // raio de curvatura
-        cx = R * (1 - Math.cos(a)); cy = R * Math.sin(a);
-        nx = Math.cos(a); ny = -Math.sin(a);  // normal do plano (perpendicular à tangente (sen a, cos a))
-      }
-      var r = p.r0 + (p.r1 - p.r0) * t;
-      for (j = 0; j < seg; j++) {
-        var th = (j / seg) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
-        pos.push(cx + r * c * nx, cy + r * c * ny, r * s);
-      }
-    }
-    for (i = 0; i < rings; i++) for (j = 0; j < seg; j++) {
-      var a0 = i * seg + j, a1 = i * seg + (j + 1) % seg, b0 = (i + 1) * seg + j, b1 = (i + 1) * seg + (j + 1) % seg;
-      idx.push(a0, b0, a1, a1, b0, b1);
-    }
-    // tampas: base e ponta
-    var bi = pos.length / 3; pos.push(0, 0, 0);
-    var tipI = bi + 1, tl = rings * seg;
-    var last = [0, 0, 0], k;
-    for (k = 0; k < 3; k++) { var s0 = 0; for (j = 0; j < seg; j++) s0 += pos[(tl + j) * 3 + k]; last[k] = s0 / seg; }
-    pos.push(last[0], last[1], last[2]);
-    for (j = 0; j < seg; j++) {
-      idx.push(bi, j, (j + 1) % seg);
-      idx.push(tipI, tl + (j + 1) % seg, tl + j);
-    }
-    return { positions: pos, indices: idx };
-  }
-
-  var api = {
-    FORMAT: FORMAT, VERSION: VERSION, LIMITS: LIMITS, CATEGORIES: CATEGORIES, PRIMS: PRIMS, PRIM_IDS: PRIM_IDS, PRESETS: PRESETS,
-    newDoc: newDoc, find: find, children: children, descendants: descendants, tree: tree, isAncestor: isAncestor,
-    add: add, addPreset: addPreset, addPrimitive: addPrimitive, addGroup: addGroup, groupSelected: groupSelected, mirror: mirror, combine: combine, remove: remove, update: update, reparent: reparent, duplicate: duplicate,
-    applyChanges: applyChanges, newHistory: newHistory, record: record, undo: undo, redo: redo,
-    sanitize: sanitize, serialize: serialize, tentacle: tentacle, cleanParams: cleanParams
-  };
-  if (typeof module !== "undefined" && module.exports) module.exports = api;
-  else root.ForjaFree = api;
-})(typeof window !== "undefined" ? window : this);
-
-</script>
-<script>
 /* Interface e render 3D (v2, estilo Fuse). Depende de THREE e ForjaCore (globais). */
 (function () {
   "use strict";
@@ -1960,16 +981,7 @@ button, select, input { font: inherit; color: inherit; }
   var dirty = false;
   var downloads = null;
   var animT = 0, playing = true;
-  /* editor de keyframes */
-  var KF = window.ForjaKeys, kf = null, kfOn = false, kfPlay = false, kfT = 0, kfSel = "armR", kfWork = {}, kfHips = 0, kfEdited = {},
-    kfMarker = null, kfRecState = null;
-  /* corpo GLB com esqueleto */
-  var RIG = window.ForjaRig, glb = null;
   var refs = { base: {}, pose: {}, anim: {}, slots: {}, sliders: {}, colors: {}, tabs: {} };
-  /* estilo gráfico: "modern" (padrão) ou "ps2"; a escolha fica salva no navegador */
-  var visualStyle = store("forja.estilo") === "ps2" ? "ps2" : "modern";
-  var ps2Scale = (function () { var v = parseFloat(store("forja.ps2escala")); return isFinite(v) ? Math.min(0.85, Math.max(0.3, v)) : 0.5; })();
-  function ps2() { return visualStyle === "ps2"; }
 
   function store(key, value) {
     try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch (e) { return null; }
@@ -1991,14 +1003,7 @@ button, select, input { font: inherit; color: inherit; }
   var socketMeshes = [], showSockets = false;
 
   function std(color, rough, metal) {
-    var col = new T.Color(color).convertSRGBToLinear();
-    if (ps2()) {
-      /* PS2: sem PBR. Metal e superfícies lisas ganham um brilho especular simples (Phong); o resto é Lambert */
-      if (metal && metal >= 0.3) return new T.MeshPhongMaterial({ color: col.clone().lerp(new T.Color(0xffffff), 0.1), specular: new T.Color(0x9a9a9a), shininess: 42 });
-      if (rough != null && rough <= 0.3) return new T.MeshPhongMaterial({ color: col, specular: new T.Color(0x555555), shininess: 70 });
-      return new T.MeshLambertMaterial({ color: col });
-    }
-    return new T.MeshStandardMaterial({ color: col, roughness: rough == null ? 0.75 : rough, metalness: metal || 0 });
+    return new T.MeshStandardMaterial({ color: new T.Color(color).convertSRGBToLinear(), roughness: rough == null ? 0.75 : rough, metalness: metal || 0 });
   }
   function lighter(hex, k) { return new T.Color(hex).lerp(new T.Color("#ffffff"), k); }
   function darker(hex, k) { return new T.Color(hex).multiplyScalar(k); }
@@ -2006,7 +1011,7 @@ button, select, input { font: inherit; color: inherit; }
     var m = new T.Mesh(geo, mat);
     m.position.set(x || 0, y || 0, z || 0);
     m.castShadow = true;
-    m.receiveShadow = !ps2(); /* PS2: sem auto-sombra; o chão recebe a sombra projetada */
+    m.receiveShadow = true;
     sg(parent).add(m);
     return m;
   }
@@ -2018,19 +1023,9 @@ button, select, input { font: inherit; color: inherit; }
     if (name) joints[name] = g;
     return g;
   }
-  /* PS2: orçamento poligonal menor. Reduz só os segmentos radiais; silhueta e proporções ficam as mesmas */
-  function geo(Ctor, args, idx, mins) {
-    args = Array.prototype.slice.call(args);
-    if (ps2()) idx.forEach(function (i, n) { if (typeof args[i] === "number") args[i] = Math.max(mins[n], Math.round(args[i] * 0.5)); });
-    return new (Function.prototype.bind.apply(Ctor, [null].concat(args)))();
-  }
-  function TG() { return geo(T.TorusGeometry, arguments, [2, 3], [3, 6]); }
-  function SG() { return geo(T.SphereGeometry, arguments, [1, 2], [6, 4]); }
-  function CG() { return geo(T.CylinderGeometry, arguments, [3], [5]); }
-  function KG() { return geo(T.ConeGeometry, arguments, [2], [5]); }
-  function cyl(rt, rb, h, seg) { return CG(rt, rb, h, seg || 16); }
-  function ball(r, ws, hs) { return SG(r, ws || 18, hs || 14); }
-  function cone(r, h, seg) { return KG(r, h, seg || 8); }
+  function cyl(rt, rb, h, seg) { return new T.CylinderGeometry(rt, rb, h, seg || 16); }
+  function ball(r, ws, hs) { return new T.SphereGeometry(r, ws || 18, hs || 14); }
+  function cone(r, h, seg) { return new T.ConeGeometry(r, h, seg || 8); }
   function V3(x, y, z) { return new T.Vector3(x, y, z); }
   var curSlot = null, slotGroups = {};
   function insideSlot(o) {
@@ -2054,14 +1049,14 @@ button, select, input { font: inherit; color: inherit; }
 
   /* membro orgânico: perfil de revolução com volume muscular (k desloca o pico do volume) */
   function limb(rt, rb, h, bulge, k) {
-    var pts = [new T.Vector2(0.001, -h / 2)], N = ps2() ? 6 : 12, i, t;
+    var pts = [new T.Vector2(0.001, -h / 2)], N = 12, i, t;
     for (i = 0; i <= N; i++) {
       t = i / N;
       pts.push(new T.Vector2((rt + (rb - rt) * t) * (1 + (bulge || 0) * Math.sin(Math.PI * Math.pow(t, k || 1))), h / 2 - t * h));
     }
     pts.push(new T.Vector2(0.001, -h / 2 - 0.001));
     pts.sort(function (a, b) { return a.y - b.y; });
-    return new T.LatheGeometry(pts, ps2() ? 10 : 20);
+    return new T.LatheGeometry(pts, 20);
   }
   /* tronco com cintura, caixa torácica e ombros afunilados (fica abaixo das roupas) */
   function torsoGeo(D) {
@@ -2072,7 +1067,7 @@ button, select, input { font: inherit; color: inherit; }
       pts.push(new T.Vector2(base * q[1], q[0] * 0.46));
     });
     pts.push(new T.Vector2(0.01, 0.462));
-    return new T.LatheGeometry(new T.SplineCurve(pts).getPoints(ps2() ? 14 : 36), ps2() ? 12 : 28);
+    return new T.LatheGeometry(new T.SplineCurve(pts).getPoints(36), 28);
   }
   var skinBump = null;
   function getSkinBump() {
@@ -2089,39 +1084,10 @@ button, select, input { font: inherit; color: inherit; }
     return skinBump;
   }
 
-  function nearest(t) {
-    t.magFilter = T.NearestFilter;
-    t.minFilter = T.NearestMipmapNearestFilter;
-    t.generateMipmaps = true;
-    t.needsUpdate = true;
-    return t;
-  }
-  /* textura de pele pintada à mão: 32x32, ruído de tom e algumas manchas, sempre igual (sem Math.random) */
-  var skinPS2 = null;
-  function getSkinPS2() {
-    if (skinPS2) return skinPS2;
-    var cv = document.createElement("canvas"), x, i, j, v, seed = 12345;
-    cv.width = cv.height = 32;
-    x = cv.getContext("2d");
-    for (i = 0; i < 32; i++) for (j = 0; j < 32; j++) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      v = 228 + ((seed >>> 24) % 28);
-      if (((seed >>> 16) & 31) === 0) v -= 30;
-      x.fillStyle = "rgb(" + v + "," + v + "," + v + ")";
-      x.fillRect(i, j, 1, 1);
-    }
-    skinPS2 = new T.CanvasTexture(cv);
-    skinPS2.wrapS = skinPS2.wrapT = T.RepeatWrapping;
-    skinPS2.repeat.set(3, 3);
-    skinPS2.encoding = T.sRGBEncoding;
-    return nearest(skinPS2);
-  }
-
   function patternTexture(kind, base, accent) {
     var cv = document.createElement("canvas");
-    cv.width = cv.height = ps2() ? 64 : 128;
+    cv.width = cv.height = 128;
     var x = cv.getContext("2d");
-    if (ps2()) x.scale(0.5, 0.5);
     x.fillStyle = base;
     x.fillRect(0, 0, 128, 128);
     x.fillStyle = accent;
@@ -2135,7 +1101,7 @@ button, select, input { font: inherit; color: inherit; }
     t.wrapS = t.wrapT = T.RepeatWrapping;
     t.repeat.set(3, 3);
     t.encoding = T.sRGBEncoding;
-    return ps2() ? nearest(t) : t;
+    return t;
   }
 
   function materials(c) {
@@ -2154,14 +1120,9 @@ button, select, input { font: inherit; color: inherit; }
       bone: std("#e3d9c0", 0.6)
     };
     M.hair.side = T.DoubleSide;
-    [M.skin, M.light, M.dark].forEach(function (m) {
-      if (ps2()) m.map = getSkinPS2();
-      else { m.bumpMap = getSkinBump(); m.bumpScale = 0.6; }
-    });
+    [M.skin, M.light, M.dark].forEach(function (m) { m.bumpMap = getSkinBump(); m.bumpScale = 0.6; });
     M.lip = std(new T.Color(K.skin).lerp(new T.Color("#b0404a"), 0.35), 0.5);
-    M.cornea = ps2()
-      ? new T.MeshPhongMaterial({ color: 0xffffff, specular: new T.Color(0xffffff), shininess: 90, transparent: true, opacity: 0.18, depthWrite: false })
-      : new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false });
+    M.cornea = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.05, metalness: 0, transparent: true, opacity: 0.22, depthWrite: false });
     M.stone = std("#7d8087", 0.95);
     M.bark = std("#5a3d28", 0.95);
     M.leaf = std("#4f8a3a", 0.8); M.leaf.side = T.DoubleSide;
@@ -2291,7 +1252,7 @@ button, select, input { font: inherit; color: inherit; }
       var cp = put(chest, new T.BoxGeometry(0.36 * D.chest * D.sh, 0.85, 0.02), M.prim, 0, -0.4, -0.12 * D.chest);
       cp.rotation.x = 0.07;
       cp.name = "capa";
-      put(chest, TG(0.075, 0.012, 8, 20), M.metal, 0, 0.02, 0).rotation.x = Math.PI / 2;
+      put(chest, new T.TorusGeometry(0.075, 0.012, 8, 20), M.metal, 0, 0.02, 0).rotation.x = Math.PI / 2;
     }
     buildCape2(c.parts.cape, chest, M, D);
     curSlot = "tail";
@@ -2304,7 +1265,7 @@ button, select, input { font: inherit; color: inherit; }
       sg(joints.foreL).add(sh);
       sh.name = "escudo";
       put(sh, cyl(0.2, 0.2, 0.03, 28), M.prim, 0, 0, 0).rotation.x = Math.PI / 2;
-      put(sh, TG(0.2, 0.017, 8, 32), M.metal, 0, 0, 0);
+      put(sh, new T.TorusGeometry(0.2, 0.017, 8, 32), M.metal, 0, 0, 0);
       put(sh, ball(0.045, 12, 8), M.metal, 0, 0, 0.03);
       sh.position.set(0, -D.F * 0.5, 0.08);
     }
@@ -2358,7 +1319,7 @@ button, select, input { font: inherit; color: inherit; }
       rg.scale.z = 0.72;
       spine.add(rg);
       for (i = 0; i < 6; i++) {
-        var rib = new T.Mesh(TG((0.15 + 0.012 * Math.sin(i / 5 * Math.PI)) * (i < 2 ? D.waist : D.chest) + 0.004, 0.0075, 6, 20, Math.PI * 1.1), M.bone);
+        var rib = new T.Mesh(new T.TorusGeometry((0.15 + 0.012 * Math.sin(i / 5 * Math.PI)) * (i < 2 ? D.waist : D.chest) + 0.004, 0.0075, 6, 20, Math.PI * 1.1), M.bone);
         rib.rotation.x = Math.PI / 2;
         rib.position.y = 0.14 + i * 0.045;
         rib.castShadow = true;
@@ -2450,7 +1411,7 @@ button, select, input { font: inherit; color: inherit; }
       spine.add(wg);
       for (i = 0; i < 8; i++) {
         var wy = 0.035 + i * 0.054;
-        var wrap = new T.Mesh(TG(rad(wy) * (i === 3 ? 1.1 : 1.05) + 0.004, 0.0085, 6, 28), M.bandage);
+        var wrap = new T.Mesh(new T.TorusGeometry(rad(wy) * (i === 3 ? 1.1 : 1.05) + 0.004, 0.0085, 6, 28), M.bandage);
         wrap.rotation.x = Math.PI / 2;
         wrap.position.y = wy;
         wrap.castShadow = true;
@@ -2556,8 +1517,8 @@ button, select, input { font: inherit; color: inherit; }
     }
     if (kind === "pernas-sereia") {
       var ri;
-      for (ri = 0; ri < 4; ri++) put(thigh, TG((0.075 - ri * 0.0045) * D.lm * 1.02, 0.0035, 6, 22), M.light, 0, -D.L1 * (0.14 + ri * 0.22), 0).rotation.x = Math.PI / 2;
-      for (ri = 0; ri < 3; ri++) put(shin, TG((0.054 - ri * 0.0055) * D.lm * 1.02, 0.0035, 6, 22), M.light, 0, -D.L2 * (0.18 + ri * 0.25), 0).rotation.x = Math.PI / 2;
+      for (ri = 0; ri < 4; ri++) put(thigh, new T.TorusGeometry((0.075 - ri * 0.0045) * D.lm * 1.02, 0.0035, 6, 22), M.light, 0, -D.L1 * (0.14 + ri * 0.22), 0).rotation.x = Math.PI / 2;
+      for (ri = 0; ri < 3; ri++) put(shin, new T.TorusGeometry((0.054 - ri * 0.0055) * D.lm * 1.02, 0.0035, 6, 22), M.light, 0, -D.L2 * (0.18 + ri * 0.25), 0).rotation.x = Math.PI / 2;
     }
     if (kind === "pernas-tentaculos") {
       for (var ti = 0; ti < 5; ti++) put(shin, ball(0.011 * D.lm, 6, 5), M.light, 0, -D.L2 * (0.12 + ti * 0.17), 0.045 * D.lm * (1 - ti * 0.1));
@@ -2599,7 +1560,7 @@ button, select, input { font: inherit; color: inherit; }
     var p = put(parent, ball(0.0062 * s, 8, 6), M.ink, x + dx * 0.0115 * s, y + dy * 0.0115 * s, z + dz * 0.0115 * s);
     if (slit) p.scale.set(0.4, 1.5, 0.4);
     put(parent, ball(0.0195 * s, 14, 10), M.cornea, x, y, z).renderOrder = 1;
-    put(parent, SG(0.0205 * s, 14, 8, 0, TAU, 0, 1.1), M.skin, x, y, z).rotation.x = 0.5;
+    put(parent, new T.SphereGeometry(0.0205 * s, 14, 8, 0, TAU, 0, 1.1), M.skin, x, y, z).rotation.x = 0.5;
   }
 
   function buildHead(kind, hg, M, P) {
@@ -2665,7 +1626,7 @@ button, select, input { font: inherit; color: inherit; }
   function buildHair(kind, hg, M) {
     if (kind === "nenhum") return;
     var cap = function () {
-      var g = put(hg, SG(0.108, 20, 12, 0, TAU, 0, Math.PI * 0.58), M.hair, 0, 0.012, -0.004);
+      var g = put(hg, new T.SphereGeometry(0.108, 20, 12, 0, TAU, 0, Math.PI * 0.58), M.hair, 0, 0.012, -0.004);
       g.scale.set(0.97, 1.1, 1.05);
       return g;
     };
@@ -2674,7 +1635,7 @@ button, select, input { font: inherit; color: inherit; }
       put(hg, new T.BoxGeometry(0.14, 0.025, 0.03), M.hair, 0, 0.078, 0.082);
     } else if (kind === "longo") {
       cap();
-      put(hg, CG(0.108, 0.085, 0.3, 18, 1, true, Math.PI / 2, Math.PI), M.hair, 0, -0.09, -0.01);
+      put(hg, new T.CylinderGeometry(0.108, 0.085, 0.3, 18, 1, true, Math.PI / 2, Math.PI), M.hair, 0, -0.09, -0.01);
       put(hg, new T.BoxGeometry(0.14, 0.025, 0.03), M.hair, 0, 0.078, 0.082);
     } else if (kind === "moicano") {
       for (var i = 0; i < 7; i++) {
@@ -2691,11 +1652,11 @@ button, select, input { font: inherit; color: inherit; }
     if (kind === "nenhum") return;
     if (kind === "tapa-olho") {
       put(hg, ball(0.5, 12, 8), M.ink, 0.04, 0.025, 0.1).scale.set(0.05, 0.042, 0.014);
-      put(hg, TG(0.108, 0.0035, 6, 30), M.ink, 0, 0.06, 0).rotation.x = Math.PI / 2 + 0.4;
+      put(hg, new T.TorusGeometry(0.108, 0.0035, 6, 30), M.ink, 0, 0.06, 0).rotation.x = Math.PI / 2 + 0.4;
       return;
     }
     if (kind === "monoculo") {
-      put(hg, TG(0.03, 0.004, 8, 18), M.metal, 0.045, 0.03, 0.102);
+      put(hg, new T.TorusGeometry(0.03, 0.004, 8, 18), M.metal, 0.045, 0.03, 0.102);
       put(hg, ball(0.5, 12, 8), M.cornea, 0.045, 0.03, 0.102).scale.set(0.058, 0.058, 0.004);
       chain(hg, M.metal, [V3(0.075, 0.03, 0.098), V3(0.105, -0.04, 0.075), V3(0.09, -0.13, 0.06)], 0.0025, 0.0025);
       return;
@@ -2706,11 +1667,11 @@ button, select, input { font: inherit; color: inherit; }
         put(hg, ball(0.5, 12, 8), M.glow, s * 0.042, 0.07, 0.116).scale.set(0.054, 0.054, 0.01);
       });
       put(hg, new T.BoxGeometry(0.02, 0.01, 0.01), M.metal, 0, 0.07, 0.108);
-      put(hg, TG(0.109, 0.01, 6, 30), M.leather, 0, 0.07, 0).rotation.x = Math.PI / 2;
+      put(hg, new T.TorusGeometry(0.109, 0.01, 6, 30), M.leather, 0, 0.07, 0).rotation.x = Math.PI / 2;
       return;
     }
     [-1, 1].forEach(function (s) {
-      if (kind === "redondo") put(hg, TG(0.03, 0.004, 8, 18), M.metal, s * 0.045, 0.03, 0.102);
+      if (kind === "redondo") put(hg, new T.TorusGeometry(0.03, 0.004, 8, 18), M.metal, s * 0.045, 0.03, 0.102);
       else put(hg, new T.BoxGeometry(0.056, 0.032, 0.008), M.ink, s * 0.045, 0.03, 0.104);
       put(hg, new T.BoxGeometry(0.005, 0.005, 0.2), kind === "redondo" ? M.metal : M.ink, s * 0.098, 0.03, 0.0);
     });
@@ -2719,7 +1680,7 @@ button, select, input { font: inherit; color: inherit; }
 
   function buildHeadgear(kind, hg, M) {
     if (kind === "capacete") {
-      var dome = put(hg, SG(0.122, 20, 12, 0, TAU, 0, Math.PI / 2), M.metal, 0, 0.018, 0);
+      var dome = put(hg, new T.SphereGeometry(0.122, 20, 12, 0, TAU, 0, Math.PI / 2), M.metal, 0, 0.018, 0);
       dome.scale.set(0.98, 1.05, 1.05);
       put(hg, new T.BoxGeometry(0.02, 0.07, 0.1), M.prim, 0, 0.14, -0.01);
       put(hg, new T.BoxGeometry(0.2, 0.012, 0.02), M.metal, 0, 0.0, 0.1);
@@ -2734,7 +1695,7 @@ button, select, input { font: inherit; color: inherit; }
         put(hg, cone(0.018, 0.06, 6), M.metal, Math.sin(a) * 0.095, 0.15, Math.cos(a) * 0.095);
       }
     } else if (kind === "elmo-viking") {
-      var vd = put(hg, SG(0.122, 20, 12, 0, TAU, 0, Math.PI / 2), M.metal, 0, 0.018, 0);
+      var vd = put(hg, new T.SphereGeometry(0.122, 20, 12, 0, TAU, 0, Math.PI / 2), M.metal, 0, 0.018, 0);
       vd.scale.set(0.98, 1.05, 1.05);
       put(hg, cyl(0.124, 0.124, 0.02, 20), M.leather, 0, 0.026, 0).scale.set(0.98, 1, 1.05);
       put(hg, new T.BoxGeometry(0.018, 0.1, 0.012), M.metal, 0, -0.01, 0.128);
@@ -2751,12 +1712,12 @@ button, select, input { font: inherit; color: inherit; }
     } else if (kind === "turbante") {
       put(hg, ball(0.5, 18, 12), M.prim, 0, 0.05, 0).scale.set(0.27, 0.22, 0.28);
       [0, 1, 2].forEach(function (k) {
-        put(hg, TG(0.118 - k * 0.012, 0.018, 8, 26), M.sec, 0, 0.03 + k * 0.03, 0).rotation.x = Math.PI / 2 + 0.25 * (k - 1);
+        put(hg, new T.TorusGeometry(0.118 - k * 0.012, 0.018, 8, 26), M.sec, 0, 0.03 + k * 0.03, 0).rotation.x = Math.PI / 2 + 0.25 * (k - 1);
       });
       put(hg, ball(0.016, 10, 8), M.glow, 0, 0.075, 0.127);
       put(hg, cone(0.01, 0.07, 6), M.white, 0, 0.14, 0.12).rotation.x = -0.3;
     } else if (kind === "capuz") {
-      var hood = put(hg, SG(0.128, 22, 16, Math.PI / 2 + 0.95, TAU - 1.9, 0, Math.PI * 0.74), M.prim, 0, 0.005, -0.012);
+      var hood = put(hg, new T.SphereGeometry(0.128, 22, 16, Math.PI / 2 + 0.95, TAU - 1.9, 0, Math.PI * 0.74), M.prim, 0, 0.005, -0.012);
       hood.scale.set(1, 1.06, 1.1);
     } else if (kind === "coroa-louros") {
       for (var li = 0; li < 16; li++) {
@@ -2819,7 +1780,7 @@ button, select, input { font: inherit; color: inherit; }
       ["L", "R"].forEach(function (n) { put(joints["arm" + n], cyl(0.057 * am, 0.055 * am, 0.2, 12), M.metal, 0, -0.1, 0); });
     } else if (kind === "manto-mago") {
       put(spine, cyl(0.18 * D.chest, 0.3 * D.waist, 0.88, 26), M.prim, 0, 0.02, 0).scale.z = 0.82;
-      var mh = put(spine, TG(0.3 * D.waist, 0.012, 8, 30), M.sec, 0, -0.42, 0);
+      var mh = put(spine, new T.TorusGeometry(0.3 * D.waist, 0.012, 8, 30), M.sec, 0, -0.42, 0);
       mh.rotation.x = Math.PI / 2; mh.scale.y = 0.82;
       put(spine, cyl(0.16 * D.waist, 0.16 * D.waist, 0.05, 22), M.sec, 0, 0.08, 0).scale.z = 0.82;
       put(joints.neck, cyl(0.07, 0.08, 0.07, 16), M.sec, 0, 0.01, 0);
@@ -2840,10 +1801,10 @@ button, select, input { font: inherit; color: inherit; }
       ["L", "R"].forEach(function (n) { put(joints["arm" + n], cyl(0.07 * am, 0.075 * am, 0.08, 12), M.leather, 0, -0.03, 0); });
     } else if (kind === "poncho") {
       var pr = 0.25 * D.sh * (0.6 + 0.4 * D.chest);
-      put(spine, CG(pr, pr * 1.5, 0.5, 26, 1, true), M.prim, 0, 0.2, 0).scale.z = 0.9;
+      put(spine, new T.CylinderGeometry(pr, pr * 1.5, 0.5, 26, 1, true), M.prim, 0, 0.2, 0).scale.z = 0.9;
       put(spine, cyl(pr, pr, 0.012, 26), M.prim, 0, 0.452, 0).scale.z = 0.9;
       [[-0.05, 1.5], [-0.015, 1.44]].forEach(function (b) {
-        var bd = put(spine, TG(pr * b[1], 0.011, 6, 30), M.sec, 0, b[0], 0);
+        var bd = put(spine, new T.TorusGeometry(pr * b[1], 0.011, 6, 30), M.sec, 0, b[0], 0);
         bd.rotation.x = Math.PI / 2; bd.scale.y = 0.9;
       });
     }
@@ -2851,7 +1812,7 @@ button, select, input { font: inherit; color: inherit; }
 
   function buildBottom2(kind, M, D) {
     var hp = joints.hips, i;
-    function ring(R, y, mat, tube, zs) { var r = put(hp, TG(R, tube, 6, 30), mat, 0, y, 0); r.rotation.x = Math.PI / 2; r.scale.y = zs || 0.85; return r; }
+    function ring(R, y, mat, tube, zs) { var r = put(hp, new T.TorusGeometry(R, tube, 6, 30), mat, 0, y, 0); r.rotation.x = Math.PI / 2; r.scale.y = zs || 0.85; return r; }
     if (kind === "kilt") {
       put(hp, cyl(0.168 * D.hip, 0.25 * D.hip, 0.32, 26), M.prim, 0, -0.16, 0).scale.z = 0.85;
       ring(0.196 * D.hip, -0.1, M.sec, 0.008);
@@ -2870,7 +1831,7 @@ button, select, input { font: inherit; color: inherit; }
       ["L", "R"].forEach(function (n) {
         put(joints["thigh" + n], ball(0.5, 16, 12), M.prim, 0, -D.L1 * 0.48, 0).scale.set(0.2 * D.lm + 0.04, D.L1, 0.2 * D.lm + 0.04);
         put(joints["shin" + n], ball(0.5, 16, 12), M.prim, 0, -D.L2 * 0.3, 0).scale.set(0.17 * D.lm + 0.04, D.L2 * 0.62, 0.17 * D.lm + 0.04);
-        put(joints["shin" + n], TG(0.052 * D.lm, 0.012, 8, 20), M.sec, 0, -D.L2 * 0.66, 0).rotation.x = Math.PI / 2;
+        put(joints["shin" + n], new T.TorusGeometry(0.052 * D.lm, 0.012, 8, 20), M.sec, 0, -D.L2 * 0.66, 0).rotation.x = Math.PI / 2;
       });
     } else if (kind === "hakama") {
       put(hp, cyl(0.172 * D.hip, 0.168 * D.hip, 0.15, 22), M.sec, 0, -0.01, 0).scale.z = 0.8;
@@ -2901,7 +1862,7 @@ button, select, input { font: inherit; color: inherit; }
         [[0, 0.088], [0.07, 0.08], [0.13, 0.06]].forEach(function (b) { put(foot, new T.BoxGeometry(b[1] * f, 0.008, 0.012), M.leather, 0, -0.002, b[0] * f); });
         for (i = 0; i < 4; i++) {
           var tr = (0.056 - 0.016 * ((D.L2 * 0.1 + i * 0.07) / D.L2)) * lm + 0.005;
-          put(shin, TG(tr, 0.006, 6, 18), M.leather, 0, -(D.L2 - 0.03 - i * 0.07), 0).rotation.x = Math.PI / 2;
+          put(shin, new T.TorusGeometry(tr, 0.006, 6, 18), M.leather, 0, -(D.L2 - 0.03 - i * 0.07), 0).rotation.x = Math.PI / 2;
         }
       } else if (kind === "botas-altas") {
         var bh = D.L2 * 0.88;
@@ -2934,10 +1895,10 @@ button, select, input { font: inherit; color: inherit; }
       } else if (kind === "luva-longa") {
         put(fore, cyl(0.049 * am, 0.04 * am, D.F * 0.97, 14), M.prim, 0, -D.F * 0.5, 0);
         put(arm, cyl(0.056 * am, 0.05 * am, D.U * 0.55, 14), M.prim, 0, -D.U * 0.725, 0);
-        put(arm, TG(0.057 * am, 0.007, 6, 18), M.sec, 0, -D.U * 0.45, 0).rotation.x = Math.PI / 2;
+        put(arm, new T.TorusGeometry(0.057 * am, 0.007, 6, 18), M.sec, 0, -D.U * 0.45, 0).rotation.x = Math.PI / 2;
         put(hand, ball(0.044 * hd, 12, 10), M.prim, 0, -0.01, 0);
       } else if (kind === "bandagem") {
-        for (i = 0; i < 5; i++) put(fore, TG(0.0395 * am, 0.005, 6, 16), M.bandage, 0, -D.F * (0.4 + 0.11 * i), 0).rotation.x = Math.PI / 2;
+        for (i = 0; i < 5; i++) put(fore, new T.TorusGeometry(0.0395 * am, 0.005, 6, 16), M.bandage, 0, -D.F * (0.4 + 0.11 * i), 0).rotation.x = Math.PI / 2;
         put(hand, ball(0.043 * hd, 12, 10), M.bandage, 0, -0.01, 0);
       }
     });
@@ -2947,10 +1908,10 @@ button, select, input { font: inherit; color: inherit; }
     if (["capa-curta", "manto-capuz", "pele-ombros", "manto-real"].indexOf(kind) === -1) return;
     var i, r, a, sw = D.chest * D.sh, rr = 0.2 * D.sh * (0.6 + 0.4 * D.chest);
     if (kind === "capa-curta" || kind === "manto-capuz") {
-      put(chest, CG(rr * 0.9, rr * 1.3, 0.2, 26, 1, true), M.prim, 0, -0.04, 0).scale.z = 0.85;
-      var cr = put(chest, TG(rr * 1.3, 0.01, 6, 28), M.sec, 0, -0.14, 0);
+      put(chest, new T.CylinderGeometry(rr * 0.9, rr * 1.3, 0.2, 26, 1, true), M.prim, 0, -0.04, 0).scale.z = 0.85;
+      var cr = put(chest, new T.TorusGeometry(rr * 1.3, 0.01, 6, 28), M.sec, 0, -0.14, 0);
       cr.rotation.x = Math.PI / 2; cr.scale.y = 0.85;
-      put(chest, TG(0.075, 0.012, 8, 20), M.metal, 0, 0.02, 0).rotation.x = Math.PI / 2;
+      put(chest, new T.TorusGeometry(0.075, 0.012, 8, 20), M.metal, 0, 0.02, 0).rotation.x = Math.PI / 2;
     }
     if (kind === "manto-capuz") {
       put(chest, new T.BoxGeometry(0.36 * sw, 0.95, 0.02), M.prim, 0, -0.42, -0.125 * D.chest).rotation.x = 0.07;
@@ -2965,7 +1926,7 @@ button, select, input { font: inherit; color: inherit; }
         a = (i / 8) * TAU;
         put(chest, ball(0.034, 8, 6), M.hair, Math.sin(a) * 0.085, 0.045, Math.cos(a) * 0.075);
       }
-      put(chest, TG(0.075, 0.012, 8, 20), M.metal, 0, 0.0, 0.1).rotation.x = Math.PI / 2;
+      put(chest, new T.TorusGeometry(0.075, 0.012, 8, 20), M.metal, 0, 0.0, 0.1).rotation.x = Math.PI / 2;
     } else if (kind === "manto-real") {
       put(chest, new T.BoxGeometry(0.4 * sw, 1.0, 0.02), M.prim, 0, -0.46, -0.125 * D.chest).rotation.x = 0.06;
       for (i = 0; i < 12; i++) {
@@ -3070,7 +2031,7 @@ button, select, input { font: inherit; color: inherit; }
       put(g, cyl(0.02, 0.024, 1.4, 10), M.leather, 0, -0.1, 0);
       var orb = put(g, ball(0.06, 14, 10), std("#6fd0e8", 0.2, 0.1), 0, 0.64, 0);
       orb.material.emissive = new T.Color("#2a7f95");
-      put(g, TG(0.055, 0.01, 8, 16), M.metal, 0, 0.58, 0).rotation.x = Math.PI / 2;
+      put(g, new T.TorusGeometry(0.055, 0.01, 8, 16), M.metal, 0, 0.58, 0).rotation.x = Math.PI / 2;
       g.rotation.x = -0.12;
     } else if (kind === "machado") {
       put(g, cyl(0.02, 0.022, 0.7, 10), M.leather, 0, -0.12, 0);
@@ -3091,7 +2052,7 @@ button, select, input { font: inherit; color: inherit; }
     } else if (kind === "arco") {
       var gb = new T.Group();
       g.add(gb);
-      var bowM = put(gb, TG(0.4, 0.012, 6, 28, Math.PI), M.leather, -0.2, 0, 0);
+      var bowM = put(gb, new T.TorusGeometry(0.4, 0.012, 6, 28, Math.PI), M.leather, -0.2, 0, 0);
       bowM.rotation.z = -Math.PI / 2; bowM.scale.y = 0.5;
       put(gb, cyl(0.002, 0.002, 0.8, 4), M.white, -0.2, 0, 0);
       put(gb, cyl(0.016, 0.016, 0.12, 8), M.leather, 0, 0, 0);
@@ -3184,7 +2145,7 @@ button, select, input { font: inherit; color: inherit; }
   }
 
   function buildPauldron2(kind, arm, sx, am, M) {
-    var hs = function (r) { return SG(r, 16, 10, 0, TAU, 0, Math.PI * 0.5); }, i, a;
+    var hs = function (r) { return new T.SphereGeometry(r, 16, 10, 0, TAU, 0, Math.PI * 0.5); }, i, a;
     if (kind === "ombreira-pele") {
       for (i = 0; i < 8; i++) { a = (i / 8) * TAU; put(arm, ball(0.036 * am, 8, 6), M.hair, Math.cos(a) * 0.06 * am + sx * 0.012, 0.02, Math.sin(a) * 0.06 * am).scale.y = 0.85; }
       for (i = 0; i < 4; i++) { a = (i / 4) * TAU + 0.4; put(arm, ball(0.034 * am, 8, 6), M.hair, Math.cos(a) * 0.03 * am + sx * 0.012, 0.05, Math.sin(a) * 0.03 * am); }
@@ -3207,17 +2168,17 @@ button, select, input { font: inherit; color: inherit; }
     var by = -D.F * 0.62, i;
     if (kind === "braceletes-ouro") {
       put(fore, limb(0.047 * am * bk, 0.043 * am * bk, 0.09, 0), M.gold, 0, by, 0);
-      [-1, 1].forEach(function (e) { put(fore, TG(0.047 * am * bk, 0.004, 8, 20), M.gold, 0, by + e * 0.046, 0).rotation.x = Math.PI / 2; });
-      put(arm, TG(0.052 * am, 0.006, 8, 20), M.gold, 0, -D.U * 0.5, 0).rotation.x = Math.PI / 2;
+      [-1, 1].forEach(function (e) { put(fore, new T.TorusGeometry(0.047 * am * bk, 0.004, 8, 20), M.gold, 0, by + e * 0.046, 0).rotation.x = Math.PI / 2; });
+      put(arm, new T.TorusGeometry(0.052 * am, 0.006, 8, 20), M.gold, 0, -D.U * 0.5, 0).rotation.x = Math.PI / 2;
     } else if (kind === "faixas-lutador") {
-      for (i = 0; i < 6; i++) put(fore, TG(0.0425 * am * bk, 0.0055, 6, 18), M.bandage, 0, by - 0.06 + i * 0.024, 0).rotation.x = Math.PI / 2;
+      for (i = 0; i < 6; i++) put(fore, new T.TorusGeometry(0.0425 * am * bk, 0.0055, 6, 18), M.bandage, 0, by - 0.06 + i * 0.024, 0).rotation.x = Math.PI / 2;
     }
   }
   function buildGreave2(kind, shin, lm, M, D) {
     var i;
     if (kind === "perneiras-couro") {
       put(shin, limb(0.066 * lm, 0.048 * lm, D.L2 * 0.78, 0), M.leather, 0, -D.L2 * 0.5, 0);
-      for (i = 0; i < 4; i++) put(shin, TG((0.06 - 0.005 * i) * lm, 0.005, 6, 18), M.sec, 0, -D.L2 * (0.2 + 0.18 * i), 0).rotation.x = Math.PI / 2;
+      for (i = 0; i < 4; i++) put(shin, new T.TorusGeometry((0.06 - 0.005 * i) * lm, 0.005, 6, 18), M.sec, 0, -D.L2 * (0.2 + 0.18 * i), 0).rotation.x = Math.PI / 2;
     } else if (kind === "grevas-osso") {
       put(shin, limb(0.066 * lm, 0.05 * lm, D.L2 * 0.76, 0), M.bone, 0, -D.L2 * 0.5, 0);
       put(shin, ball(0.5, 12, 8), M.bone, 0, 0, 0.04 * lm).scale.set(0.12 * lm, 0.1 * lm, 0.08 * lm);
@@ -3238,10 +2199,10 @@ button, select, input { font: inherit; color: inherit; }
     } else if (kind === "cinto-correntes") {
       put(sp, cyl(0.165 * w, 0.165 * w, 0.03, 26), M.metal, 0, 0.03, 0).scale.z = 0.78;
       for (i = 0; i < 7; i++) {
-        var lk = put(sp, TG(0.013, 0.0035, 6, 12), M.metal, 0.12 * w + i * 0.004, -i * 0.026, 0.07);
+        var lk = put(sp, new T.TorusGeometry(0.013, 0.0035, 6, 12), M.metal, 0.12 * w + i * 0.004, -i * 0.026, 0.07);
         lk.rotation.y = i % 2 ? Math.PI / 2 : 0;
       }
-      put(sp, TG(0.03, 0.005, 8, 16), M.metal, 0, 0.03, 0.134 * w);
+      put(sp, new T.TorusGeometry(0.03, 0.005, 8, 16), M.metal, 0, 0.03, 0.134 * w);
     } else if (kind === "cinto-bainha") {
       put(sp, cyl(0.163 * w, 0.163 * w, 0.05, 26), M.leather, 0, 0.03, 0).scale.z = 0.78;
       put(sp, new T.BoxGeometry(0.045, 0.04, 0.012), M.metal, 0, 0.03, 0.128 * w + 0.004);
@@ -3263,23 +2224,23 @@ button, select, input { font: inherit; color: inherit; }
       put(neck, ball(0.012, 8, 6), M.leather, 0, -0.035, 0.098);
       put(neck, cyl(0.004, 0.004, 0.05, 5), M.sec, 0, -0.065, 0.1);
     } else if (kind === "lenco") {
-      put(neck, TG(0.062, 0.014, 8, 24), M.prim, 0, 0.015, 0).rotation.x = Math.PI / 2;
+      put(neck, new T.TorusGeometry(0.062, 0.014, 8, 24), M.prim, 0, 0.015, 0).rotation.x = Math.PI / 2;
       put(neck, cone(0.05, 0.08, 3), M.prim, 0, -0.03, 0.085).rotation.z = Math.PI;
     } else if (kind === "colar-dentes") {
-      put(neck, TG(0.058, 0.004, 6, 24), M.leather, 0, 0.02, 0).rotation.x = Math.PI / 2;
+      put(neck, new T.TorusGeometry(0.058, 0.004, 6, 24), M.leather, 0, 0.02, 0).rotation.x = Math.PI / 2;
       for (i = 0; i < 9; i++) {
         a = (i - 4) / 4 * 1.15;
         put(neck, cone(0.007, 0.035, 5), M.bone, Math.sin(a) * 0.065, -0.012 - 0.01 * Math.cos(a), Math.cos(a) * 0.07 + 0.02).rotation.x = Math.PI;
       }
     } else if (kind === "golilha") {
-      [0, 1, 2].forEach(function (k) { put(neck, TG(0.075 + 0.005 * (k === 1 ? 1 : 0), 0.014, 8, 28), M.white, 0, 0.0 + 0.016 * k, 0).rotation.x = Math.PI / 2; });
+      [0, 1, 2].forEach(function (k) { put(neck, new T.TorusGeometry(0.075 + 0.005 * (k === 1 ? 1 : 0), 0.014, 8, 28), M.white, 0, 0.0 + 0.016 * k, 0).rotation.x = Math.PI / 2; });
       for (i = 0; i < 16; i++) {
         a = (i / 16) * TAU;
         put(neck, ball(0.5, 6, 4), M.white, Math.sin(a) * 0.085, 0.016, Math.cos(a) * 0.085).scale.set(0.02, 0.04, 0.02);
       }
     } else if (kind === "colar-ankh") {
-      put(neck, TG(0.056, 0.004, 6, 24), M.leather, 0, 0.02, 0).rotation.x = Math.PI / 2;
-      put(neck, TG(0.014, 0.003, 6, 14), M.metal, 0, -0.026, 0.092);
+      put(neck, new T.TorusGeometry(0.056, 0.004, 6, 24), M.leather, 0, 0.02, 0).rotation.x = Math.PI / 2;
+      put(neck, new T.TorusGeometry(0.014, 0.003, 6, 14), M.metal, 0, -0.026, 0.092);
       put(neck, new T.BoxGeometry(0.004, 0.04, 0.004), M.metal, 0, -0.06, 0.092);
       put(neck, new T.BoxGeometry(0.03, 0.004, 0.004), M.metal, 0, -0.05, 0.092);
     }
@@ -3301,7 +2262,7 @@ button, select, input { font: inherit; color: inherit; }
       g.position.set(0, -D.F * 0.5, 0.08);
     } else if (kind === "egide") {
       put(g, cyl(0.2, 0.2, 0.03, 28), M.gold, 0, 0, 0).rotation.x = Math.PI / 2;
-      put(g, TG(0.2, 0.017, 8, 32), M.gold, 0, 0, 0);
+      put(g, new T.TorusGeometry(0.2, 0.017, 8, 32), M.gold, 0, 0, 0);
       put(g, ball(0.07, 12, 10), M.skin, 0, 0, 0.03).scale.z = 0.5;
       [-1, 1].forEach(function (s) { put(g, ball(0.01, 6, 5), M.glow, s * 0.025, 0.015, 0.058); });
       for (i = 0; i < 10; i++) {
@@ -3321,7 +2282,7 @@ button, select, input { font: inherit; color: inherit; }
       put(g, cyl(0.045, 0.05, 0.02, 10), M.metal, 0, -0.07, 0);
       put(g, cyl(0.04, 0.04, 0.12, 10), M.glow, 0, 0, 0);
       put(g, cone(0.055, 0.05, 8), M.metal, 0, 0.09, 0);
-      put(g, TG(0.035, 0.004, 6, 14, Math.PI), M.metal, 0, 0.115, 0);
+      put(g, new T.TorusGeometry(0.035, 0.004, 6, 14, Math.PI), M.metal, 0, 0.115, 0);
       for (i = 0; i < 4; i++) put(g, cyl(0.004, 0.004, 0.13, 5), M.metal, Math.sin(i * Math.PI / 2) * 0.042, 0, Math.cos(i * Math.PI / 2) * 0.042);
       g.position.set(0, -D.F - 0.14, 0.03);
     } else if (kind === "adaga-esq") {
@@ -3409,7 +2370,7 @@ button, select, input { font: inherit; color: inherit; }
     }
     ["L", "R"].forEach(function (n) {
       var sx = n === "L" ? 1 : -1, arm = joints["arm" + n], fore = joints["fore" + n], shin = joints["shin" + n];
-      var hs = function (r) { return SG(r, 16, 10, 0, TAU, 0, Math.PI * 0.5); };
+      var hs = function (r) { return new T.SphereGeometry(r, 16, 10, 0, TAU, 0, Math.PI * 0.5); };
       curSlot = "pauldrons";
       if (PAULD2.indexOf(P.pauldrons) !== -1) buildPauldron2(P.pauldrons, arm, sx, am, M);
       else if (P.pauldrons !== "nenhum") {
@@ -3430,7 +2391,7 @@ button, select, input { font: inherit; color: inherit; }
         var bk = P.top === "jaqueta" ? 1.28 : 1, by = -D.F * 0.62, metal = P.bracers === "braceletes-metal";
         put(fore, limb(0.043 * am * bk, 0.038 * am * bk, 0.11, 0), metal ? M.metal : M.leather, 0, by, 0);
         [-1, 1].forEach(function (e) {
-          put(fore, TG(0.041 * am * bk, 0.005, 8, 20), metal ? M.metal : M.sec, 0, by + e * 0.052, 0).rotation.x = Math.PI / 2;
+          put(fore, new T.TorusGeometry(0.041 * am * bk, 0.005, 8, 20), metal ? M.metal : M.sec, 0, by + e * 0.052, 0).rotation.x = Math.PI / 2;
         });
       }
       curSlot = "greaves";
@@ -3455,7 +2416,7 @@ button, select, input { font: inherit; color: inherit; }
     }
     curSlot = "necklace";
     if (P.necklace === "colar-amuleto") {
-      put(joints.neck, TG(0.055, 0.005, 8, 24), M.leather, 0, 0.02, 0).rotation.x = Math.PI / 2;
+      put(joints.neck, new T.TorusGeometry(0.055, 0.005, 8, 24), M.leather, 0, 0.02, 0).rotation.x = Math.PI / 2;
       var gm = std("#6fd0e8", 0.25, 0.2);
       gm.emissive = new T.Color("#2a7f95");
       put(joints.neck, ball(0.018, 12, 10), gm, 0, -0.04, 0.085);
@@ -3482,7 +2443,7 @@ button, select, input { font: inherit; color: inherit; }
       defs.push(["Canela " + side, joints["shin" + n], [0, -D.L2 * 0.5, 0.06], ["greaves", "boots"]]);
     });
     defs.forEach(function (d) {
-      var m = new T.Mesh(SG(0.028, 12, 8), mat);
+      var m = new T.Mesh(new T.SphereGeometry(0.028, 12, 8), mat);
       m.position.set(d[2][0], d[2][1], d[2][2]);
       m.renderOrder = 20;
       m.visible = showSockets;
@@ -3632,7 +2593,7 @@ button, select, input { font: inherit; color: inherit; }
     } else if (kind === "pe-asas") {
       put(foot, ball(0.5, 14, 10), M.skin, 0, -0.025, 0.05 * f).scale.set(0.09 * f, 0.05, 0.19 * f);
       put(foot, new T.BoxGeometry(0.1 * f, 0.012, 0.22 * f), M.leather, 0, -0.05, 0.055 * f);
-      put(foot, TG(0.05 * f, 0.006, 6, 16), M.leather, 0, -0.005, 0).rotation.x = Math.PI / 2;
+      put(foot, new T.TorusGeometry(0.05 * f, 0.006, 6, 16), M.leather, 0, -0.005, 0).rotation.x = Math.PI / 2;
       [-1, 1].forEach(function (s) {
         for (var wi = 0; wi < 4; wi++) {
           var wf = put(foot, ball(0.5, 8, 5), M.white, s * (0.06 + wi * 0.006), 0.035 - wi * 0.012, -0.03 - wi * 0.025);
@@ -3687,16 +2648,15 @@ button, select, input { font: inherit; color: inherit; }
   }
   function applyPose() {
     var pose = (C.POSES[ch.pose] || C.POSES.neutra).joints;
-    var an = kfOn ? null : currentAnim();
+    var an = currentAnim();
     Object.keys(joints).forEach(function (name) {
       if (name.indexOf("tail") === 0) return;
       var r = rest[name] || [0, 0, 0];
-      var p = an || kfOn ? [0, 0, 0] : pose[name] || [0, 0, 0];
-      var a = kfOn ? kfWork[name] || [0, 0, 0] : (an && an.joints[name]) || [0, 0, 0];
+      var p = an ? [0, 0, 0] : pose[name] || [0, 0, 0];
+      var a = (an && an.joints[name]) || [0, 0, 0];
       joints[name].rotation.set((r[0] + p[0] + a[0]) * DEG, (r[1] + p[1] + a[1]) * DEG, (r[2] + p[2] + a[2]) * DEG);
     });
-    if (joints.hips) joints.hips.position.y = hipsBase + (kfOn ? kfHips : an ? an.hipsY : 0);
-    if (glb && glb.on && !glb.playing) glbDrive(kfOn ? kfWork : an ? an.joints : pose, kfOn ? kfHips : an ? an.hipsY : 0);
+    if (joints.hips) joints.hips.position.y = hipsBase + (an ? an.hipsY : 0);
   }
 
   function disposeTree(obj) {
@@ -3711,68 +2671,25 @@ button, select, input { font: inherit; color: inherit; }
     charRoot = buildCharacter(ch);
     scene.add(charRoot);
     if (controls) controls.target.y = 0.5 + 0.42 * C.effective(ch).height;
-    kfAttachMarker();
-    if ((glb && glb.on) || freeOn) charRoot.visible = false;
-    if (kfOn || (glb && glb.on)) applyPose();
   }
 
   /* ---------- cena ---------- */
-  var lights = {};
-
-  function applyRendererStyle() {
+  function initScene() {
+    var stage = $("stage");
+    var canvas = $("view");
+    renderer = new T.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true, preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setClearColor(0x000000, 0);
     renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.0;
     renderer.shadowMap.enabled = true;
-    if (ps2()) {
-      renderer.toneMapping = T.NoToneMapping;
-      renderer.toneMappingExposure = 1.0;
-      renderer.shadowMap.type = T.BasicShadowMap;
-      renderer.setPixelRatio(1);
-    } else {
-      renderer.toneMapping = T.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.0;
-      renderer.shadowMap.type = T.PCFSoftShadowMap;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    }
-  }
-
-  /* toque numa bolinha de encaixe (só com "Encaixes" ligado) */
-  function bindCanvas(canvas) {
-    var downXY = null;
-    canvas.addEventListener("pointerdown", function (e) { downXY = [e.clientX, e.clientY]; });
-    canvas.addEventListener("pointerup", function (e) {
-      if (downXY && Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) <= 5) kfPick(canvas, e);
-    });
-    canvas.addEventListener("pointerup", function (e) {
-      if (freeOn || !showSockets || !downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 5) return;
-      var r = canvas.getBoundingClientRect(), ray = new T.Raycaster();
-      ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-      var hit = ray.intersectObjects(socketMeshes, false)[0];
-      if (!hit) return;
-      var sk = hit.object.userData.socket;
-      focusSlot(sk.slots[sk.i++ % sk.slots.length], sk.label);
-    });
-  }
-
-  /* O antialias só se define na criação do renderer. Ao trocar de estilo o canvas e o renderer são refeitos
-     (um canvas não muda de contexto), e a câmera e os controles continuam de onde estavam. */
-  function makeRenderer(replace) {
-    var canvas = $("view");
-    if (replace && renderer) {
-      var cv = document.createElement("canvas");
-      cv.id = "view";
-      cv.setAttribute("aria-label", canvas.getAttribute("aria-label") || "");
-      canvas.parentNode.replaceChild(cv, canvas);
-      try { renderer.dispose(); if (renderer.forceContextLoss) renderer.forceContextLoss(); } catch (e) { /* já perdido */ }
-      canvas = cv;
-    }
-    canvas.className = ps2() ? "ps2" : "";
-    renderer = new T.WebGLRenderer({ canvas: canvas, antialias: !ps2(), alpha: true, preserveDrawingBuffer: true });
-    applyRendererStyle();
-    var prev = controls, target = prev ? prev.target.clone() : null, auto = prev ? prev.autoRotate : false;
-    if (prev && prev.dispose) prev.dispose();
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    scene = new T.Scene();
+    camera = new T.PerspectiveCamera(32, 1, 0.1, 50);
+    camera.position.set(0.6, 1.25, 4.4);
     controls = new T.OrbitControls(camera, canvas);
-    if (target) controls.target.copy(target); else controls.target.set(0, 0.92, 0);
+    controls.target.set(0, 0.92, 0);
     controls.enablePan = false;
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
@@ -3780,79 +2697,22 @@ button, select, input { font: inherit; color: inherit; }
     controls.maxDistance = 7;
     controls.maxPolarAngle = Math.PI * 0.52;
     controls.autoRotateSpeed = 1.6;
-    controls.autoRotate = auto;
-    freeApplyControls();
     controls.update();
-    bindCanvas(canvas);
-    freeOnRenderer(canvas);
-  }
 
-  /* PS2: uma luz principal e uma ambiente fraca, sombra com mapa pequeno. Soma abaixo de 1,2 para não estourar sem tone mapping. */
-  function applyLights() {
-    var L = lights;
-    if (!L.key) return;
-    if (ps2()) {
-      L.hemi.intensity = 0.5; L.key.intensity = 0.65;
-      L.fill.visible = false; L.rim.visible = false;
-      L.key.shadow.mapSize.set(512, 512); L.key.shadow.normalBias = 0.03;
-      L.floor.material.opacity = 0.5;
-    } else {
-      L.hemi.intensity = 0.55; L.key.intensity = 1.15;
-      L.fill.visible = true; L.rim.visible = true;
-      L.key.shadow.mapSize.set(2048, 2048); L.key.shadow.normalBias = 0.02;
-      L.floor.material.opacity = 0.28;
-    }
-    if (L.key.shadow.map) { L.key.shadow.map.dispose(); L.key.shadow.map = null; }
-  }
+    var downXY = null;
+    canvas.addEventListener("pointerdown", function (e) { downXY = [e.clientX, e.clientY]; });
+    canvas.addEventListener("pointerup", function (e) {
+      if (!showSockets || !downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 5) return;
+      var r = canvas.getBoundingClientRect(), ray = new T.Raycaster();
+      ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
+      var hit = ray.intersectObjects(socketMeshes, false)[0];
+      if (!hit) return;
+      var sk = hit.object.userData.socket;
+      focusSlot(sk.slots[sk.i++ % sk.slots.length], sk.label);
+    });
 
-  /* No PS2 só a resolução interna cai: o canvas continua do tamanho da tela e é ampliado sem suavização */
-  function resize() {
-    var stage = $("stage");
-    if (!renderer || !camera) return;
-    var r = stage.getBoundingClientRect();
-    var wpx = Math.max(200, Math.floor(r.width)), hpx = Math.max(200, Math.floor(r.height));
-    if (ps2()) {
-      renderer.setPixelRatio(1);
-      renderer.setSize(Math.max(120, Math.floor(wpx * ps2Scale)), Math.max(120, Math.floor(hpx * ps2Scale)), false);
-    } else {
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(wpx, hpx, false);
-    }
-    camera.aspect = wpx / hpx;
-    camera.updateProjectionMatrix();
-  }
-
-  function setStyle(next) {
-    if ((next !== "ps2" && next !== "modern") || next === visualStyle) return;
-    visualStyle = next;
-    store("forja.estilo", next);
-    if (scene) { makeRenderer(true); applyLights(); resize(); var keep = controls ? controls.target.clone() : null; rebuild(); if (keep) controls.target.copy(keep); }
-    glbStyle();
-    freeRestyle();
-    syncStyleUI();
-    toast(next === "ps2" ? "Estilo PS2: resolução baixa, materiais simples e menos polígonos." : "Estilo moderno.");
-  }
-
-  function syncStyleUI() {
-    if (!built) return;
-    Object.keys(styleRefs).forEach(function (id) { styleRefs[id].setAttribute("aria-pressed", String(visualStyle === id)); });
-    $("style").setAttribute("aria-pressed", String(ps2()));
-    $("ps2-opts").hidden = !ps2();
-    $("ps2-scale").value = ps2Scale;
-    $("o-ps2").textContent = Math.round(ps2Scale * 100) + "%";
-  }
-  var styleRefs = {};
-
-  function initScene() {
-    var stage = $("stage");
-    scene = new T.Scene();
-    camera = new T.PerspectiveCamera(32, 1, 0.1, 50);
-    camera.position.set(0.6, 1.25, 4.4);
-    makeRenderer(false);
-
-    lights.hemi = new T.HemisphereLight(0xffffff, 0x8a93a0, 0.55);
-    scene.add(lights.hemi);
-    var key = lights.key = new T.DirectionalLight(0xfff4e8, 1.15);
+    scene.add(new T.HemisphereLight(0xffffff, 0x8a93a0, 0.55));
+    var key = new T.DirectionalLight(0xfff4e8, 1.15);
     key.position.set(2.5, 4, 3);
     key.castShadow = true;
     key.shadow.mapSize.set(2048, 2048);
@@ -3864,10 +2724,10 @@ button, select, input { font: inherit; color: inherit; }
     key.shadow.normalBias = 0.02;
     key.shadow.radius = 3;
     scene.add(key);
-    var fill = lights.fill = new T.DirectionalLight(0xdfe8ff, 0.3);
+    var fill = new T.DirectionalLight(0xdfe8ff, 0.3);
     fill.position.set(-3, 1.5, 2.5);
     scene.add(fill);
-    var rim = lights.rim = new T.DirectionalLight(0xbcd4ff, 0.35);
+    var rim = new T.DirectionalLight(0xbcd4ff, 0.35);
     rim.position.set(-3, 2, -3);
     scene.add(rim);
 
@@ -3883,8 +2743,7 @@ button, select, input { font: inherit; color: inherit; }
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.002;
     scene.add(shadow);
-    lights.blob = shadow;
-    var floor = lights.floor = new T.Mesh(new T.PlaneGeometry(6, 6), new T.ShadowMaterial({ opacity: 0.28 }));
+    var floor = new T.Mesh(new T.PlaneGeometry(6, 6), new T.ShadowMaterial({ opacity: 0.28 }));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = 0.001;
     floor.receiveShadow = true;
@@ -3893,9 +2752,14 @@ button, select, input { font: inherit; color: inherit; }
     ring.rotation.x = -Math.PI / 2;
     ring.position.y = 0.004;
     scene.add(ring);
-    lights.ring = ring;
-    applyLights();
 
+    function resize() {
+      var r = stage.getBoundingClientRect();
+      var wpx = Math.max(200, Math.floor(r.width)), hpx = Math.max(200, Math.floor(r.height));
+      renderer.setSize(wpx, hpx, false);
+      camera.aspect = wpx / hpx;
+      camera.updateProjectionMatrix();
+    }
     if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
     window.addEventListener("resize", resize);
     resize();
@@ -3906,13 +2770,9 @@ button, select, input { font: inherit; color: inherit; }
       if (document.hidden) { last = ts; return; }
       var dt = Math.min(0.1, Math.max(0, (ts - last) / 1000));
       last = ts;
-      if (glb && glb.on && glb.playing && glb.mixer) glb.mixer.update(dt);
-      if (freeOn) freeTick();
-      else if (kfOn) kfTick(dt);
-      else if (ch.anim !== "nenhuma" && playing) { animT += dt; applyPose(); }
+      if (ch.anim !== "nenhuma" && playing) { animT += dt; applyPose(); }
       controls.update();
       renderer.render(scene, camera);
-      kfCaptureFrame();
     }
     requestAnimationFrame(loop);
   }
@@ -3942,7 +2802,7 @@ button, select, input { font: inherit; color: inherit; }
   }
 
   /* ---------- interface ---------- */
-  var TABS = [["base", "Base"], ["rosto", "Rosto"], ["corpo", "Corpo"], ["roupas", "Roupas"], ["itens", "Itens"], ["dimensionar", "Dimensionar"], ["cores", "Cores"], ["animar", "Animar"], ["glb", "Corpo GLB"], ["visual", "Visual"], ["salvar", "Salvar"]];
+  var TABS = [["base", "Base"], ["rosto", "Rosto"], ["corpo", "Corpo"], ["roupas", "Roupas"], ["itens", "Itens"], ["dimensionar", "Dimensionar"], ["cores", "Cores"], ["animar", "Animar"], ["salvar", "Salvar"]];
   var SECTIONS = [
     ["sec-base-parts", "slots", ["build", "head", "torso", "arms", "legs", "hands", "feet"]],
     ["sec-base-size", "params", ["height"]],
@@ -4076,14 +2936,13 @@ button, select, input { font: inherit; color: inherit; }
     });
     Object.keys(C.POSES).forEach(function (id) {
       makeChip($("poses"), C.POSES[id].label, "pose", id, function () {
-        kfStop();
         var next = C.setPose(ch, id);
         if (next.anim !== "nenhuma") next = C.setAnim(next, "nenhuma");
         commit(next, []);
       });
     });
     Object.keys(C.ANIMS).forEach(function (id) {
-      makeChip($("anims"), C.ANIMS[id].label, "anim", id, function () { kfStop(); animT = 0; commit(C.setAnim(ch, id), []); });
+      makeChip($("anims"), C.ANIMS[id].label, "anim", id, function () { animT = 0; commit(C.setAnim(ch, id), []); });
     });
 
     var pat = $("pattern");
@@ -4112,7 +2971,7 @@ button, select, input { font: inherit; color: inherit; }
       next.name = v;
       commit(next, []);
     });
-    $("undo").addEventListener("click", function () { if (freeOn) freeStep("undo"); else undo(); });
+    $("undo").addEventListener("click", undo);
     $("random").addEventListener("click", function () { commit(C.randomize(Math.floor(Math.random() * 1e9)), []); });
     $("dim-reset").addEventListener("click", function () { var n = JSON.parse(JSON.stringify(ch)); n.scales = {}; commit(n, []); });
     $("sockets").addEventListener("click", function () {
@@ -4126,7 +2985,6 @@ button, select, input { font: inherit; color: inherit; }
       $("spin").setAttribute("aria-pressed", String(controls.autoRotate));
     });
     $("reset-cam").addEventListener("click", function () {
-      if (freeOn) { freeFrame(); return; }
       camera.position.set(0.6, 1.25, 4.4);
       controls.target.set(0, 0.92, 0);
       controls.update();
@@ -4138,22 +2996,6 @@ button, select, input { font: inherit; color: inherit; }
       root.setAttribute("data-theme", dark ? "light" : "dark");
       store("forja.tema", dark ? "light" : "dark");
     });
-    [["modern", "Moderno"], ["ps2", "PS2"]].forEach(function (st) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "chip"; b.textContent = st[1];
-      b.addEventListener("click", function () { setStyle(st[0]); });
-      $("styles").appendChild(b);
-      styleRefs[st[0]] = b;
-    });
-    $("style").addEventListener("click", function () { setStyle(ps2() ? "modern" : "ps2"); });
-    $("ps2-scale").addEventListener("input", function () {
-      var v = parseFloat($("ps2-scale").value);
-      if (!isFinite(v)) return;
-      ps2Scale = Math.min(0.85, Math.max(0.3, v));
-      $("o-ps2").textContent = Math.round(ps2Scale * 100) + "%";
-      resize();
-    });
-    $("ps2-scale").addEventListener("change", function () { store("forja.ps2escala", String(ps2Scale)); });
     $("save-slot").addEventListener("click", saveSlot);
     $("export-png").addEventListener("click", exportPNG);
     $("export-glb").addEventListener("click", exportGLB);
@@ -4229,7 +3071,6 @@ button, select, input { font: inherit; color: inherit; }
       $("tab-" + t[0]).hidden = !on;
     });
     store("forja.aba", id);
-    kfRefreshMarker();
   }
 
   function updateSummary() {
@@ -4242,8 +3083,8 @@ button, select, input { font: inherit; color: inherit; }
     if (!built) return;
     $("name").value = ch.name;
     Object.keys(refs.base).forEach(function (id) { refs.base[id].setAttribute("aria-pressed", String(ch.base === id)); });
-    Object.keys(refs.pose).forEach(function (id) { refs.pose[id].setAttribute("aria-pressed", String(!kfOn && ch.anim === "nenhuma" && ch.pose === id)); });
-    Object.keys(refs.anim).forEach(function (id) { refs.anim[id].setAttribute("aria-pressed", String(!kfOn && ch.anim === id)); });
+    Object.keys(refs.pose).forEach(function (id) { refs.pose[id].setAttribute("aria-pressed", String(ch.anim === "nenhuma" && ch.pose === id)); });
+    Object.keys(refs.anim).forEach(function (id) { refs.anim[id].setAttribute("aria-pressed", String(ch.anim === id)); });
     Object.keys(refs.sliders).forEach(function (k) {
       refs.sliders[k].input.value = ch.params[k];
       refs.sliders[k].out.textContent = Math.round(ch.params[k] * 100) + "%";
@@ -4279,7 +3120,6 @@ button, select, input { font: inherit; color: inherit; }
 
   /* ---------- salvar / exportar ---------- */
   function fileBase() {
-    if (freeOn) return freeFileBase();
     return (ch.name || "personagem").replace(/[^A-Za-z0-9À-ÿ _-]/g, "").trim().replace(/\s+/g, "-") || "personagem";
   }
   function getSlots() {
@@ -4339,36 +3179,17 @@ button, select, input { font: inherit; color: inherit; }
     return Promise.resolve();
   }
   function exportPNG() {
-    if (kfMarker) kfMarker.visible = false;
-    var freeRestore = freeOn ? freeHideHelpers() : null;
     renderer.render(scene, camera);
-    if (freeRestore) freeRestore();
-    kfRefreshMarker();
-    var src = $("view"), name = fileBase() + (ps2() ? "-ps2" : "") + ".png";
-    var done = function (blob) {
+    $("view").toBlob(function (blob) {
       if (!blob) { toast("Não consegui gerar a imagem."); return; }
-      saveFile(name, blob, "image/png");
-    };
-    if (ps2()) {
-      /* amplia por um fator inteiro, sem suavizar, para os pixels saírem nítidos */
-      var k = Math.max(2, Math.round(1 / ps2Scale)), out = document.createElement("canvas");
-      out.width = src.width * k; out.height = src.height * k;
-      var g = out.getContext("2d");
-      g.imageSmoothingEnabled = false;
-      g.drawImage(src, 0, 0, out.width, out.height);
-      out.toBlob(done, "image/png");
-    } else src.toBlob(done, "image/png");
+      saveFile(fileBase() + ".png", blob, "image/png");
+    }, "image/png");
   }
 
   // Um ciclo completo da animação escolhida, amostrado a 30 quadros por segundo.
   function makeClip() {
     if (ch.anim === "nenhuma" || !T.AnimationClip) return null;
     var def = C.ANIMS[ch.anim], dur = def.period / ch.animSpeed;
-    if (glb && glb.on) {
-      var gn = Math.max(2, Math.round(dur * 30)), gt = [], gf = [], gi;
-      for (gi = 0; gi <= gn; gi++) { var tt = (gi / gn) * dur; gt.push(tt); gf.push(C.animate(ch.anim, tt, ch.animSpeed)); }
-      return glbClip(ch.anim, dur, gt, gf);
-    }
     var n = Math.max(2, Math.round(dur * 30)), times = [], i;
     var names = {}, frames = [];
     for (i = 0; i <= n; i++) {
@@ -4394,18 +3215,14 @@ button, select, input { font: inherit; color: inherit; }
     return new T.AnimationClip(ch.anim, dur, tracks);
   }
 
-  function exportGLB(forceKf) {
+  function exportGLB() {
     if (!T.GLTFExporter) { toast("Exportador 3D não carregou."); return; }
-    if (forceKf === true && !(kf && kf.keyframes.length >= 2)) { toast("Grave pelo menos dois keyframes para exportar o clipe."); return; }
     var exporter = new T.GLTFExporter();
     var viaCap = !!downloads;
-    var useKf = (forceKf === true || kfOn) && kf && kf.keyframes.length >= 2;
-    var clip = useKf ? makeKfClip() : makeClip();
-    var target = glb && glb.on ? glb.root : charRoot;
+    var clip = makeClip();
     var opts = { binary: !viaCap };
     if (clip) opts.animations = [clip];
-    if (kfMarker) kfMarker.visible = false;
-    exporter.parse(target, function (result) {
+    exporter.parse(charRoot, function (result) {
       var withAnim = clip ? " (com animação)" : "";
       if (viaCap) {
         saveFile(fileBase() + ".gltf.json", JSON.stringify(result), "application/json",
@@ -4414,1382 +3231,7 @@ button, select, input { font: inherit; color: inherit; }
         saveFile(fileBase() + ".glb", result, "model/gltf-binary", "Modelo gerado" + withAnim + ".");
       }
     }, opts);
-    kfRefreshMarker();
   }
-
-  /* ---------- editor de keyframes ---------- */
-  function kfOrNew() { if (!kf) kf = KF.newClip(ch.name); return kf; }
-  function kfAvailable() { return KF.JOINTS.filter(function (j) { return !!joints[j]; }); }
-  function kfPersist() { try { store("forja.kf", JSON.stringify(kf)); } catch (e) { /* sem armazenamento */ } }
-  function kfEnter() {
-    if (kfOn) return;
-    kfOn = true;
-    kfOrNew();
-    kfLoadPose();
-    syncUI();
-  }
-  function kfStop() {
-    if (!kfOn && !kfPlay) return;
-    kfOn = false; kfPlay = false;
-    kfWork = {}; kfEdited = {}; kfHips = 0;
-    if (built) { syncUI(); kfRefresh(); }
-    if (joints.hips) applyPose();
-  }
-  function kfLoadPose() {
-    var smp = kf && kf.keyframes.length ? KF.sample(kf, kfT) : { joints: {}, hipsY: 0 };
-    kfWork = {};
-    Object.keys(smp.joints).forEach(function (j) { kfWork[j] = smp.joints[j]; });
-    Object.keys(kfEdited).forEach(function (j) { if (j !== "_quadril") kfWork[j] = kfWork[j] || [0, 0, 0]; });
-    kfHips = smp.hipsY || 0;
-    applyPose();
-  }
-  function kfTick(dt) {
-    if (!kfPlay || !kf) return;
-    kfT += dt;
-    if (kfT >= kf.duracao) {
-      if (kf.loop) kfT = kfT % kf.duracao; else { kfT = kf.duracao; kfPlay = false; $("kf-play").textContent = "Tocar"; }
-    }
-    kfEdited = {};
-    kfLoadPose();
-    kfRefreshTime();
-  }
-  function kfCurrent() { return kfWork[kfSel] || [0, 0, 0]; }
-  function kfSetRot(axis, v) {
-    kfEnter();
-    kfPlay = false; $("kf-play").textContent = "Tocar";
-    var r = kfCurrent().slice();
-    r[axis] = KF.cleanRot([v, v, v])[0];
-    kfWork[kfSel] = r;
-    kfEdited[kfSel] = true;
-    applyPose();
-    kfRefreshSliders();
-  }
-  function kfRefreshSliders() {
-    var r = kfCurrent(), ax = ["x", "y", "z"];
-    ax.forEach(function (a, i) { $("kf-" + a).value = r[i]; $("o-kf-" + a).textContent = Math.round(r[i]) + "°"; });
-    $("kf-hip").value = kfHips;
-    $("o-kf-hip").textContent = Math.round(kfHips * 1000) / 10 + " cm";
-  }
-  function kfRefreshTime() {
-    if (!kf) return;
-    $("kf-time").value = kfT;
-    $("o-kf-time").textContent = kfT.toFixed(2) + " s / " + kf.duracao.toFixed(1) + " s";
-    $("kf-head").style.left = (kf.duracao ? (kfT / kf.duracao) * 100 : 0) + "%";
-  }
-  function kfRefreshTrack() {
-    var tr = $("kf-track");
-    Array.prototype.slice.call(tr.children).forEach(function (c) { if (c.id !== "kf-head") tr.removeChild(c); });
-    if (!kf) return;
-    var at = KF.findKey(kf, kfT);
-    kf.keyframes.forEach(function (k, i) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "kf";
-      b.style.left = (kf.duracao ? (k.tempo / kf.duracao) * 100 : 0) + "%";
-      b.setAttribute("aria-label", "Keyframe em " + k.tempo.toFixed(2) + " s");
-      b.setAttribute("aria-pressed", String(i === at));
-      b.addEventListener("click", function () { kfGo(k.tempo); });
-      tr.appendChild(b);
-    });
-  }
-  function kfRefreshInfo() {
-    if (!kf) { $("kf-info").textContent = "Nenhum clipe ainda. Grave um keyframe ou converta a animação atual."; return; }
-    var at = KF.findKey(kf, kfT), n = kf.keyframes.length;
-    $("kf-info").textContent = n + " keyframe" + (n === 1 ? "" : "s") + " · " + KF.keyedJoints(kf).length + " juntas animadas" +
-      (at >= 0 ? " · você está sobre o keyframe " + (at + 1) : "") + (Object.keys(kfEdited).length ? " · alterações ainda não gravadas" : "");
-  }
-  function kfRefreshMarker() {
-    if (!kfMarker) return;
-    var tabOpen = built && !$("tab-animar").hidden;
-    kfMarker.visible = !!(tabOpen && kfMarker.parent);
-  }
-  function kfAttachMarker() {
-    kfMarker = null;
-    if (!joints[kfSel]) { var f = kfAvailable(); if (f.length) kfSel = f[0]; else return; }
-    kfMarker = new T.Mesh(new T.SphereGeometry(0.035, 10, 8), new T.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0.9, depthTest: false }));
-    kfMarker.renderOrder = 999;
-    kfMarker.castShadow = false;
-    joints[kfSel].add(kfMarker);
-    kfRefreshMarker();
-  }
-  function kfSelect(j) {
-    if (!joints[j]) return;
-    if (kfMarker && kfMarker.parent) kfMarker.parent.remove(kfMarker);
-    kfSel = j;
-    kfAttachMarker();
-    if (built) { $("kf-joint").value = j; kfRefreshSliders(); }
-  }
-  function kfPick(canvas, e) {
-    if (!built || freeOn || $("tab-animar").hidden || !charRoot || !T.Raycaster || (glb && glb.on)) return;
-    var r = canvas.getBoundingClientRect(), ray = new T.Raycaster();
-    ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    var hits = ray.intersectObject(charRoot, true), i, o;
-    for (i = 0; i < hits.length; i++) {
-      if (hits[i].object === kfMarker) continue;
-      for (o = hits[i].object; o; o = o.parent) {
-        if (o.name && KF.JOINTS.indexOf(o.name) !== -1 && joints[o.name] === o) { kfSelect(o.name); return; }
-      }
-    }
-  }
-  function kfGo(t) {
-    kfEnter();
-    kfPlay = false; $("kf-play").textContent = "Tocar";
-    kfT = KF.snapTime(kf, t);
-    kfEdited = {};
-    kfLoadPose();
-    kfRefresh();
-  }
-  function kfRefresh() {
-    if (!built) return;
-    var c = kf || KF.newClip(ch.name);
-    $("kf-name").value = c.nome;
-    $("kf-dur").value = c.duracao;
-    $("kf-fps").value = c.fps;
-    $("kf-loop").checked = !!c.loop;
-    $("kf-ease").value = c.ease;
-    $("kf-time").max = c.duracao;
-    $("kf-time").step = 1 / c.fps;
-    $("kf-play").textContent = kfPlay ? "Pausar" : "Tocar";
-    var at = kf ? KF.findKey(kf, kfT) : -1;
-    $("kf-keytime").value = at >= 0 ? kf.keyframes[at].tempo : "";
-    kfRefreshSliders(); kfRefreshTime(); kfRefreshTrack(); kfRefreshInfo(); kfRefreshLib();
-  }
-  function kfApply(next, msg) {
-    kf = next;
-    kfPersist();
-    if (kfOn) kfLoadPose();
-    kfRefresh();
-    if (msg) toast(msg);
-  }
-  function kfLib() {
-    try { var v = JSON.parse(store("forja.clips") || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
-  }
-  function kfRefreshLib() {
-    var box = $("kf-lib");
-    box.textContent = "";
-    kfLib().forEach(function (item, i) {
-      var li = document.createElement("li"), b = document.createElement("button"), d = document.createElement("button");
-      b.type = "button"; b.className = "btn"; b.textContent = item.nome + " · " + item.keyframes.length + " kf";
-      d.type = "button"; d.className = "btn"; d.textContent = "Excluir"; d.setAttribute("aria-label", "Excluir " + item.nome);
-      b.addEventListener("click", function () {
-        var r = KF.sanitize(item);
-        if (!r.ok) { toast(r.error); return; }
-        kfEnter(); kfT = 0; kfEdited = {}; kfApply(r.clip, "Clipe carregado.");
-      });
-      d.addEventListener("click", function () { var l = kfLib(); l.splice(i, 1); store("forja.clips", JSON.stringify(l)); kfRefreshLib(); });
-      li.appendChild(b); li.appendChild(d); box.appendChild(li);
-    });
-  }
-  function makeKfClip() {
-    var b = KF.bake(kf), tracks = [], q = new T.Quaternion();
-    if (glb && glb.on) return glbClip(kf.nome || "Animação", kf.duracao, b.times, b.frames);
-    KF.keyedJoints(kf).forEach(function (name) {
-      if (!joints[name]) return;
-      var r = rest[name] || [0, 0, 0], vals = [];
-      b.frames.forEach(function (f) {
-        var a = f.joints[name] || [0, 0, 0];
-        q.setFromEuler(new T.Euler((r[0] + a[0]) * DEG, (r[1] + a[1]) * DEG, (r[2] + a[2]) * DEG, "XYZ"));
-        vals.push(q.x, q.y, q.z, q.w);
-      });
-      tracks.push(new T.QuaternionKeyframeTrack(name + ".quaternion", b.times, vals));
-    });
-    if (KF.hasHips(kf)) {
-      var pos = [];
-      b.frames.forEach(function (f) { pos.push(0, hipsBase + f.hipsY, 0); });
-      tracks.push(new T.VectorKeyframeTrack("hips.position", b.times, pos));
-    }
-    return new T.AnimationClip(kf.nome || "Animação", kf.duracao, tracks);
-  }
-  /* gravação de vídeo: copia cada quadro para um canvas ampliado e grava esse canvas */
-  function kfCaptureFrame() {
-    if (!kfRecState || !kfRecState.canvas) return;
-    var src = $("view"), c = kfRecState.canvas, g = c.getContext("2d");
-    g.imageSmoothingEnabled = !ps2();
-    g.drawImage(src, 0, 0, c.width, c.height);
-  }
-  function kfRecordVideo() {
-    if (kfRecState) { kfRecState.stop(); return; }
-    var view = $("view");
-    if (!window.MediaRecorder || !document.createElement("canvas").captureStream) { toast("Este navegador não grava vídeo da tela."); return; }
-    var dur = 0;
-    if (kfOn && kf && kf.keyframes.length >= 2) dur = kf.duracao;
-    else if (!kfOn && ch.anim !== "nenhuma") dur = C.ANIMS[ch.anim].period / ch.animSpeed;
-    if (!dur) { toast("Grave keyframes ou escolha uma animação antes de gravar o vídeo."); return; }
-    var k = ps2() ? Math.max(2, Math.round(1 / ps2Scale)) : 1;
-    k = Math.max(1, Math.min(k, Math.floor(1920 / Math.max(1, view.width))));
-    var cv = document.createElement("canvas");
-    cv.width = view.width * k; cv.height = view.height * k;
-    var stream = cv.captureStream(30), mime = "";
-    ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm"].some(function (m) {
-      if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(m)) { mime = m; return true; }
-      return false;
-    });
-    var rec, chunks = [], timer;
-    try { rec = new window.MediaRecorder(stream, mime ? { mimeType: mime } : undefined); } catch (e) { toast("Não consegui iniciar a gravação."); return; }
-    rec.ondataavailable = function (e) { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = function () {
-      clearTimeout(timer);
-      kfRecState = null;
-      $("kf-video").textContent = "Gravar vídeo";
-      if (!chunks.length) { toast("A gravação saiu vazia."); return; }
-      saveFile(fileBase() + ".webm", new Blob(chunks, { type: "video/webm" }), "video/webm", "Vídeo gerado.");
-    };
-    kfRecState = { canvas: cv, stop: function () { if (rec.state !== "inactive") rec.stop(); } };
-    if (kfOn) { kfT = 0; kfPlay = true; kfRefresh(); } else { animT = 0; playing = true; }
-    rec.start();
-    $("kf-video").textContent = "Parar gravação";
-    timer = setTimeout(kfRecState.stop, dur * 1000 + 150);
-  }
-  function kfBind() {
-    var js = $("kf-joint"), ps = $("kf-pose"), es = $("kf-ease");
-    KF.JOINTS.forEach(function (j) { var o = document.createElement("option"); o.value = j; o.textContent = KF.LABELS[j]; js.appendChild(o); });
-    var po = document.createElement("option"); po.value = ""; po.textContent = "Escolher…"; ps.appendChild(po);
-    Object.keys(C.POSES).forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = C.POSES[id].label; ps.appendChild(o); });
-    Object.keys(KF.EASES).forEach(function (id) { var o = document.createElement("option"); o.value = id; o.textContent = KF.EASES[id]; es.appendChild(o); });
-    js.value = kfSel;
-    js.addEventListener("change", function () { kfSelect(js.value); });
-    ["x", "y", "z"].forEach(function (a, i) { $("kf-" + a).addEventListener("input", function () { kfSetRot(i, parseFloat($("kf-" + a).value)); kfRefreshInfo(); }); });
-    $("kf-hip").addEventListener("input", function () {
-      kfEnter(); kfPlay = false;
-      kfHips = parseFloat($("kf-hip").value) || 0; kfEdited._quadril = true;
-      applyPose(); kfRefreshSliders(); kfRefreshInfo();
-    });
-    $("kf-zero").addEventListener("click", function () { kfEnter(); kfWork[kfSel] = [0, 0, 0]; kfEdited[kfSel] = true; applyPose(); kfRefreshSliders(); kfRefreshInfo(); });
-    $("kf-mirror").addEventListener("click", function () {
-      kfEnter();
-      var o = KF.mirrorName(kfSel);
-      if (o === kfSel || !joints[o]) { toast("Essa junta não tem lado oposto."); return; }
-      kfWork[o] = KF.mirrorRot(kfCurrent()); kfEdited[o] = true; applyPose(); kfRefreshInfo();
-      toast("Copiado para " + KF.LABELS[o] + ".");
-    });
-    ps.addEventListener("change", function () {
-      if (!ps.value) return;
-      kfEnter(); kfPlay = false;
-      var pj = C.POSES[ps.value].joints;
-      KF.JOINTS.forEach(function (j) { if (pj[j]) { kfWork[j] = KF.cleanRot(pj[j]); kfEdited[j] = true; } });
-      applyPose(); kfRefreshSliders(); kfRefreshInfo();
-      ps.value = "";
-    });
-    $("kf-time").addEventListener("input", function () { kfGo(parseFloat($("kf-time").value) || 0); });
-    $("kf-play").addEventListener("click", function () {
-      kfEnter();
-      if (kf.keyframes.length < 2) { toast("Grave pelo menos dois keyframes para tocar."); return; }
-      kfPlay = !kfPlay;
-      if (kfPlay && kfT >= kf.duracao) kfT = 0;
-      kfEdited = {};
-      kfRefresh();
-    });
-    $("kf-rec").addEventListener("click", function () {
-      kfEnter();
-      kfEdited[kfSel] = true;
-      var r = KF.record(kf, kfT, kfWork, kfHips, kfEdited);
-      if (r.error) { toast(r.error); return; }
-      kfEdited = {};
-      kfApply(r.clip, "Keyframe gravado em " + kfT.toFixed(2) + " s.");
-    });
-    $("kf-del").addEventListener("click", function () {
-      if (!kf) return;
-      var at = KF.findKey(kf, kfT);
-      if (at < 0) { toast("Não há keyframe neste instante."); return; }
-      kfApply(KF.removeKey(kf, at), "Keyframe excluído.");
-    });
-    function step(dir) {
-      if (!kf || !kf.keyframes.length) return;
-      var ts = kf.keyframes.map(function (k) { return k.tempo; }), cur = kfT, pick = null, i;
-      if (dir > 0) { for (i = 0; i < ts.length; i++) if (ts[i] > cur + 1e-6) { pick = ts[i]; break; } if (pick === null) pick = ts[0]; }
-      else { for (i = ts.length - 1; i >= 0; i--) if (ts[i] < cur - 1e-6) { pick = ts[i]; break; } if (pick === null) pick = ts[ts.length - 1]; }
-      kfGo(pick);
-    }
-    $("kf-prev").addEventListener("click", function () { step(-1); });
-    $("kf-next").addEventListener("click", function () { step(1); });
-    $("kf-name").addEventListener("change", function () { kfOrNew(); var n = KF.newClip(); n = JSON.parse(JSON.stringify(kf)); n.nome = $("kf-name").value.trim().slice(0, 40) || "Animação"; kfApply(n); });
-    $("kf-dur").addEventListener("change", function () { kfOrNew(); if (kfT > kf.duracao) kfT = 0; var n = KF.setDuration(kf, $("kf-dur").value); if (kfT > n.duracao) kfT = n.duracao; kfApply(n); });
-    $("kf-fps").addEventListener("change", function () { kfOrNew(); var n = JSON.parse(JSON.stringify(kf)); n.fps = Math.round(Math.min(KF.LIMITS.maxFps, Math.max(KF.LIMITS.minFps, parseFloat($("kf-fps").value) || 30))); kfApply(n); });
-    $("kf-loop").addEventListener("change", function () { kfOrNew(); var n = JSON.parse(JSON.stringify(kf)); n.loop = $("kf-loop").checked; kfApply(n); });
-    es.addEventListener("change", function () { kfOrNew(); var n = JSON.parse(JSON.stringify(kf)); n.ease = es.value; kfApply(n); });
-    $("kf-move").addEventListener("click", function () {
-      if (!kf) return;
-      var at = KF.findKey(kf, kfT);
-      if (at < 0) { toast("Vá até um keyframe para movê-lo."); return; }
-      var r = KF.moveKey(kf, at, parseFloat($("kf-keytime").value));
-      if (r.error) { toast(r.error); return; }
-      kfT = KF.snapTime(r.clip, parseFloat($("kf-keytime").value));
-      kfApply(r.clip, "Keyframe movido.");
-    });
-    $("kf-close").addEventListener("click", function () {
-      if (!kf) { toast("Grave pelo menos dois keyframes."); return; }
-      var r = KF.closeLoop(kf);
-      if (r.error) { toast(r.error); return; }
-      kfApply(r.clip, "Ciclo fechado: o fim repete o começo.");
-    });
-    $("kf-conv").addEventListener("click", function () {
-      if (ch.anim === "nenhuma") { toast("Escolha uma animação (Andar, Correr…) para converter em keyframes."); return; }
-      var c = KF.fromProcedural(C.animate, ch.anim, C.ANIMS[ch.anim].period, ch.animSpeed, 12, C.ANIMS[ch.anim].label);
-      if (!c) { toast("Não consegui converter essa animação."); return; }
-      kfEnter(); kfT = 0; kfEdited = {}; kfApply(c, "Convertido em " + c.keyframes.length + " keyframes editáveis.");
-    });
-    $("kf-clear").addEventListener("click", function () { kfPlay = false; kfT = 0; kfEdited = {}; kfApply(KF.newClip(ch.name), "Clipe limpo."); });
-    $("kf-off").addEventListener("click", function () { kfStop(); toast("De volta à pose do personagem."); });
-    $("kf-save-json").addEventListener("click", function () {
-      if (!kf || !kf.keyframes.length) { toast("Não há keyframes para salvar."); return; }
-      saveFile(fileBase() + "-animacao.json", JSON.stringify(kf, null, 2), "application/json", "Clipe salvo em JSON.");
-    });
-    $("kf-json-load").addEventListener("click", function () {
-      var r = KF.sanitize($("kf-json-box").value);
-      if (!r.ok) { toast(r.error); return; }
-      kfEnter(); kfT = 0; kfEdited = {};
-      kfApply(r.clip, r.notices.length ? r.notices.join(" ") : "Clipe carregado.");
-    });
-    $("kf-lib-save").addEventListener("click", function () {
-      if (!kf || !kf.keyframes.length) { toast("Grave algum keyframe antes."); return; }
-      var l = kfLib();
-      l = l.filter(function (x) { return x.nome !== kf.nome; });
-      l.unshift(JSON.parse(JSON.stringify(kf)));
-      store("forja.clips", JSON.stringify(l.slice(0, 12)));
-      kfRefreshLib(); toast("Guardado na biblioteca.");
-    });
-    $("kf-glb").addEventListener("click", function () { exportGLB(true); });
-    $("kf-video").addEventListener("click", kfRecordVideo);
-    var saved = store("forja.kf");
-    if (saved) { var r = KF.sanitize(saved); if (r.ok) kf = r.clip; }
-  }
-
-  /* ---------- corpo GLB ---------- */
-  function glbRead(buf, fileName) {
-    if (!T.GLTFLoader) { toast("O leitor de GLB não carregou. Verifique a conexão e recarregue."); return; }
-    var head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
-    if (head.length < 4 || String.fromCharCode(head[0], head[1], head[2], head[3]) !== "glTF") { toast("Esse arquivo não é um .glb binário."); return; }
-    try {
-      new T.GLTFLoader().parse(buf, "", function (g) {
-        try { glbSetup(g, fileName); } catch (e) { toast("O GLB abriu, mas não consegui preparar o esqueleto: " + (e && e.message ? e.message : "erro")); }
-      }, function (e) { toast("Não consegui ler esse GLB" + (e && e.message ? ": " + e.message : ".")); });
-    } catch (e) { toast("Não consegui ler esse GLB."); }
-  }
-  function glbDispose() {
-    if (!glb) return;
-    if (glb.mixer) { try { glb.mixer.stopAllAction(); } catch (e) { /* já parado */ } }
-    scene.remove(glb.root);
-    disposeTree(glb.root);
-    glb = null;
-  }
-  function glbSetup(g, fileName) {
-    var root = g.scene || (g.scenes && g.scenes[0]);
-    if (!root) throw new Error("arquivo sem cena");
-    glbDispose();
-    var q = new T.Quaternion(), v = new T.Vector3(), objs = [], i;
-    // altura do corpo = altura do personagem da Forja, e pés no chão
-    root.updateMatrixWorld(true);
-    var box = new T.Box3().setFromObject(root), size = box.getSize ? box.getSize(new T.Vector3()) : { y: 0 };
-    var scale = size.y > 1e-6 ? 1.78 / size.y : 1;
-    root.scale.multiplyScalar(scale);
-    root.updateMatrixWorld(true);
-    box = new T.Box3().setFromObject(root);
-    root.position.y -= box.min.y;
-    root.updateMatrixWorld(true);
-    root.traverse(function (o) { objs.push(o); });
-    var names = [], byName = {};
-    objs.forEach(function (o) { if (o.isBone) { names.push(o.name); if (!byName[o.name]) byName[o.name] = o; } });
-    var mapped = RIG.mapBones(names), map = {}, obj = {};
-    Object.keys(mapped.map).forEach(function (j) { map[j] = byName[mapped.map[j]].uuid; });
-    objs.forEach(function (o) { obj[o.uuid] = o; });
-    var desc = objs.map(function (o) {
-      o.getWorldQuaternion(q); o.getWorldPosition(v);
-      return { name: o.uuid, parent: o.parent && obj[o.parent.uuid] ? o.parent.uuid : null,
-        worldQ: [q.x, q.y, q.z, q.w], worldPos: [v.x, v.y, v.z], localQ: [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w] };
-    });
-    var morphs = {}, tris = 0, nMesh = 0;
-    root.traverse(function (o) {
-      if (!o.isMesh) return;
-      nMesh++;
-      var gm = o.geometry;
-      if (gm) tris += Math.round((gm.index ? gm.index.count : gm.attributes && gm.attributes.position ? gm.attributes.position.count : 0) / 3);
-      if (o.morphTargetDictionary) Object.keys(o.morphTargetDictionary).forEach(function (k) { (morphs[k] = morphs[k] || []).push({ mesh: o, idx: o.morphTargetDictionary[k] }); });
-      o.castShadow = true; o.receiveShadow = !ps2();
-      o.frustumCulled = false;
-    });
-    var restAll = [];
-    objs.forEach(function (o) { if (o.isBone) restAll.push({ o: o, px: o.position.x, py: o.position.y, pz: o.position.z, q: [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w] }); });
-    var restPos = {};
-    Object.keys(map).forEach(function (j) { var b = obj[map[j]]; restPos[j] = { x: b.position.x, y: b.position.y, z: b.position.z }; });
-    glb = { root: root, on: true, playing: false, scale: scale, desc: desc, map: map, obj: obj, missing: mapped.missing, nameMap: mapped.map,
-      prep: null, restPos: restPos, restAll: restAll, clips: g.animations || [], mixer: null, morphs: morphs, tris: tris, meshes: nMesh, file: fileName || "corpo.glb", origMats: [] };
-    glb.prep = RIG.prepare(desc, map, $("glb-norm").checked);
-    if (T.AnimationMixer && glb.clips.length) glb.mixer = new T.AnimationMixer(root);
-    scene.add(root);
-    if (charRoot) charRoot.visible = false;
-    glbStyle();
-    glbRefresh();
-    applyPose();
-    toast("Corpo carregado: " + (17 - mapped.missing.length) + " de 17 juntas reconhecidas.");
-  }
-  function glbDrive(offsets, hipsY) {
-    var res = RIG.pose(glb.prep, offsets), j;
-    Object.keys(res).forEach(function (bone) {
-      var o = glb.obj[bone], r = res[bone];
-      o.quaternion.set(r[0], r[1], r[2], r[3]);
-    });
-    if (glb.map.hips && glb.restPos.hips) {
-      var hb = glb.obj[glb.map.hips];
-      hb.position.y = glb.restPos.hips.y + (hipsY || 0) / glb.scale;
-    }
-  }
-  function glbClip(name, dur, times, frames) {
-    var tracks = [], keys = {}, hipsNeeded = false;
-    frames.forEach(function (f) { Object.keys(f.joints).forEach(function (j) { if (glb.prep[j]) keys[j] = true; }); if (f.hipsY) hipsNeeded = true; });
-    var per = frames.map(function (f) { return RIG.pose(glb.prep, f.joints); });
-    Object.keys(keys).forEach(function (j) {
-      var bone = glb.prep[j].bone, vals = [];
-      per.forEach(function (r) { var qq = r[bone]; vals.push(qq[0], qq[1], qq[2], qq[3]); });
-      tracks.push(new T.QuaternionKeyframeTrack(glb.obj[bone].name + ".quaternion", times, vals));
-    });
-    if (hipsNeeded && glb.map.hips && glb.restPos.hips) {
-      var hp = [], rp = glb.restPos.hips;
-      frames.forEach(function (f) { hp.push(rp.x, rp.y + (f.hipsY || 0) / glb.scale, rp.z); });
-      tracks.push(new T.VectorKeyframeTrack(glb.obj[glb.map.hips].name + ".position", times, hp));
-    }
-    return new T.AnimationClip(name, dur, tracks);
-  }
-  /* PS2: materiais simples e texturas sem suavização também no corpo importado */
-  function glbStyle() {
-    if (!glb) return;
-    glb.root.traverse(function (o) {
-      if (!o.isMesh) return;
-      o.receiveShadow = !ps2();
-      var list = Array.isArray(o.material) ? o.material : [o.material], out = [];
-      list.forEach(function (m) {
-        if (!m) { out.push(m); return; }
-        var orig = m.userData && m.userData.forjaOrig ? m.userData.forjaOrig : m;
-        var next = orig;
-        if (ps2()) {
-          next = new T.MeshLambertMaterial({ color: orig.color || 0xffffff, map: orig.map || null, transparent: !!orig.transparent, opacity: orig.opacity == null ? 1 : orig.opacity, side: orig.side, alphaTest: orig.alphaTest || 0 });
-          next.skinning = orig.skinning; next.morphTargets = orig.morphTargets; next.morphNormals = orig.morphNormals;
-          next.userData = { forjaOrig: orig };
-          if (orig.map) { orig.map.magFilter = T.NearestFilter; orig.map.minFilter = T.NearestMipmapNearestFilter; orig.map.needsUpdate = true; }
-        } else if (orig.map) { orig.map.magFilter = T.LinearFilter; orig.map.minFilter = T.LinearMipmapLinearFilter; orig.map.needsUpdate = true; }
-        out.push(next);
-      });
-      o.material = Array.isArray(o.material) ? out : out[0];
-    });
-  }
-  function glbSetMorph(name, v) {
-    if (!glb || !glb.morphs[name]) return;
-    glb.morphs[name].forEach(function (m) { if (m.mesh.morphTargetInfluences) m.mesh.morphTargetInfluences[m.idx] = v; });
-  }
-  function glbMorphValue(name) {
-    var arr = glb && glb.morphs[name];
-    return arr && arr[0].mesh.morphTargetInfluences ? arr[0].mesh.morphTargetInfluences[arr[0].idx] || 0 : 0;
-  }
-  function glbStopClip() {
-    if (!glb) return;
-    if (glb.mixer) glb.mixer.stopAllAction();
-    glb.playing = false;
-    glb.restAll.forEach(function (r) { r.o.position.set(r.px, r.py, r.pz); r.o.quaternion.set(r.q[0], r.q[1], r.q[2], r.q[3]); });
-    Object.keys(refs.glbClips || {}).forEach(function (k) { refs.glbClips[k].setAttribute("aria-pressed", "false"); });
-    applyPose();
-  }
-  function glbRefresh() {
-    if (!built) return;
-    var info = $("glb-info"), cl = $("glb-clips"), sel = $("glb-morph");
-    cl.textContent = ""; sel.textContent = "";
-    refs.glbClips = {};
-    if (!glb) {
-      info.textContent = "Nenhum GLB carregado.";
-      $("glb-morph-info").textContent = "";
-      $("o-glb-morph").textContent = "";
-      return;
-    }
-    info.textContent = glb.file + " · " + glb.meshes + " malha(s), " + glb.tris.toLocaleString("pt-BR") + " triângulos · juntas reconhecidas: " + (17 - glb.missing.length) + "/17" +
-      (glb.missing.length ? " · faltam: " + glb.missing.join(", ") : "") + (glb.tris > 60000 ? " · malha pesada para o estilo PS2" : "");
-    glb.clips.forEach(function (clip, i) {
-      var b = document.createElement("button");
-      b.type = "button"; b.className = "chip"; b.textContent = clip.name || "Clipe " + (i + 1);
-      b.setAttribute("aria-pressed", "false");
-      b.addEventListener("click", function () {
-        if (!glb.mixer) return;
-        kfPlay = false;
-        glb.mixer.stopAllAction();
-        var a = glb.mixer.clipAction(clip);
-        a.reset(); a.play();
-        glb.playing = true;
-        Object.keys(refs.glbClips).forEach(function (k) { refs.glbClips[k].setAttribute("aria-pressed", String(k === String(i))); });
-      });
-      cl.appendChild(b);
-      refs.glbClips[i] = b;
-    });
-    if (!glb.clips.length) { var p = document.createElement("span"); p.className = "hint"; p.textContent = "Este arquivo não traz clipes."; cl.appendChild(p); }
-    var names = Object.keys(glb.morphs).sort();
-    names.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
-    $("glb-morph-info").textContent = names.length ? names.length + " morph targets. Escolha um e ajuste a intensidade." : "Este arquivo não traz morph targets.";
-    glbSyncMorph();
-  }
-  function glbSyncMorph() {
-    var sel = $("glb-morph");
-    var v = sel.value ? glbMorphValue(sel.value) : 0;
-    $("glb-morph-val").value = v;
-    $("o-glb-morph").textContent = Math.round(v * 100) + "%";
-  }
-  function glbBind() {
-    $("glb-file").addEventListener("change", function () {
-      var f = $("glb-file").files && $("glb-file").files[0];
-      if (!f) return;
-      if (f.size > 60 * 1024 * 1024) { toast("Arquivo muito grande (limite de 60 MB)."); return; }
-      var done = function (buf) { glbRead(buf, f.name); };
-      if (f.arrayBuffer) f.arrayBuffer().then(done, function () { toast("Não consegui ler o arquivo."); });
-      else { var fr = new FileReader(); fr.onload = function () { done(fr.result); }; fr.onerror = function () { toast("Não consegui ler o arquivo."); }; fr.readAsArrayBuffer(f); }
-    });
-    $("glb-norm").addEventListener("change", function () {
-      store("forja.glbnorm", $("glb-norm").checked ? "1" : "0");
-      if (!glb) return;
-      glb.prep = RIG.prepare(glb.desc, glb.map, $("glb-norm").checked);
-      if (!glb.playing) applyPose();
-    });
-    $("glb-off").addEventListener("click", function () {
-      if (!glb) { toast("Nenhum GLB em uso."); return; }
-      glbDispose();
-      if (charRoot) charRoot.visible = true;
-      glbRefresh();
-      applyPose();
-      toast("De volta ao corpo da Forja.");
-    });
-    $("glb-stop").addEventListener("click", glbStopClip);
-    $("glb-morph").addEventListener("change", glbSyncMorph);
-    $("glb-morph-val").addEventListener("input", function () {
-      var n = $("glb-morph").value;
-      if (!n) return;
-      var v = parseFloat($("glb-morph-val").value) || 0;
-      glbSetMorph(n, v);
-      $("o-glb-morph").textContent = Math.round(v * 100) + "%";
-    });
-    $("glb-morph-reset").addEventListener("click", function () {
-      if (!glb) return;
-      Object.keys(glb.morphs).forEach(function (n) { glbSetMorph(n, 0); });
-      glbSyncMorph();
-    });
-    if (store("forja.glbnorm") === "0") $("glb-norm").checked = false;
-  }
-
-  /* ---------- Criador Livre: segundo editor, com documento, raiz 3D, seleção e histórico próprios ----------
-     Não usa ch, joints, rebuild() nem as regras de encaixe do modo Personagem. Compartilha só cena, câmera, renderer, luzes e exportador. */
-  var FR = window.ForjaFree;
-  var FREE_KEY = "forja.free.current", FREE_PROJ = "forja.free.projects";
-  var FREE_TABS = [["pecas", "Peças"], ["hier", "Hierarquia"], ["props", "Propriedades"], ["proj", "Projeto"]];
-  var freeOn = false, freeReady = false, freeDoc = null, freeHist = null, freeRoot = null, freeObjs = {}, freeSel = null,
-    freeTC = null, freeBox = null, freeGrid = null, freeTool = "translate", freeSpace = "world", freeSnap = false, freeGridOn = true,
-    freeGizmoBusy = false, freeAssets = {}, freeCamSaved = null, charCamSaved = null, freeTabId = "pecas", freeRefs = { tabs: {} };
-
-  function freeSaveKey(key, val) { try { localStorage.setItem(key, val); return true; } catch (e) { return false; } }
-  function freePersist() { if (!freeSaveKey(FREE_KEY, FR.serialize(freeDoc))) toast("Não consegui guardar neste navegador."); }
-  function freeSetColor(mat, hex) {
-    var c = new T.Color(hex).convertSRGBToLinear();
-    if (mat.color && mat.color.copy) mat.color.copy(c); else mat.color = c;
-  }
-  function freeCatLabel(id) { var c = FR.CATEGORIES.filter(function (x) { return x[0] === id; })[0]; return c ? c[1] : id; }
-
-  /* ----- geometria e materiais por instância ----- */
-  function freePrimGeo(src) {
-    var p = FR.cleanParams(src.prim, src.params);
-    switch (src.prim) {
-      case "caixa": return new T.BoxGeometry(p.w, p.h, p.d);
-      case "esfera": return SG(p.r, p.seg, Math.max(4, Math.round(p.seg * 0.75)));
-      case "cilindro": return CG(p.rt, p.rb, p.h, p.seg);
-      case "cone": return CG(0, p.r, p.h, p.seg);
-      case "prisma": return new T.CylinderGeometry(p.r, p.r, p.h, p.seg);
-      case "toro": return TG(p.r, p.tube, 8, p.seg);
-      case "plano": return new T.PlaneGeometry(p.w, p.h);
-      default: {
-        var d = FR.tentacle(p, ps2()), g = new T.BufferGeometry();
-        g.setAttribute("position", new T.Float32BufferAttribute(d.positions, 3));
-        g.setIndex(d.indices);
-        g.computeVertexNormals();
-        return g;
-      }
-    }
-  }
-  function freeClearVisual(obj) {
-    obj.visual.forEach(function (v) { if (v.parent) v.parent.remove(v); });
-    obj.owned.forEach(function (d) { try { d.dispose(); } catch (e) { /* já liberado */ } });
-    obj.visual = []; obj.owned = []; obj.missing = false;
-  }
-  /* Recursos de assets da biblioteca são compartilhados e nunca liberados aqui; só o que a instância criou (obj.owned) é descartado. */
-  function freeBuildVisual(inst, obj) {
-    freeClearVisual(obj);
-    var src = inst.source, g = obj.group, mesh;
-    if (src.type === "primitive") {
-      var geo = freePrimGeo(src), mat = std(inst.color || "#9aa4ae", 0.7, 0);
-      if (inst.double) mat.side = T.DoubleSide;
-      mesh = new T.Mesh(geo, mat);
-      mesh.castShadow = true; mesh.receiveShadow = !ps2(); mesh.name = inst.name + "_malha";
-      g.add(mesh); obj.visual.push(mesh); obj.owned.push(geo, mat);
-    } else if (src.type === "file") {
-      var asset = freeAssets[src.assetId];
-      if (asset) {
-        var copy = asset.template.clone(true), own = !!inst.color || inst.double || ps2();
-        copy.traverse(function (o) {
-          if (!o.isMesh) return;
-          o.castShadow = true; o.receiveShadow = !ps2();
-          if (!own || !o.material) return;
-          var fix = function (m) {
-            var n = ps2() ? new T.MeshLambertMaterial({ color: m.color && m.color.clone ? m.color.clone() : new T.Color(0xffffff), map: m.map || null, side: m.side, transparent: m.transparent, opacity: m.opacity }) : m.clone();
-            if (inst.color) freeSetColor(n, inst.color);
-            if (inst.double) n.side = T.DoubleSide;
-            obj.owned.push(n);
-            return n;
-          };
-          o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
-        });
-        copy.name = inst.name + "_modelo";
-        g.add(copy); obj.visual.push(copy);
-      } else {
-        var pg = new T.BoxGeometry(0.3, 0.3, 0.3), pm = new T.MeshBasicMaterial({ color: 0xff8a3d, wireframe: true });
-        mesh = new T.Mesh(pg, pm);
-        mesh.userData.placeholder = true; mesh.name = inst.name + "_faltando";
-        g.add(mesh); obj.visual.push(mesh); obj.owned.push(pg, pm); obj.missing = true;
-      }
-    }
-  }
-  function freeApplyTransform(inst, g) {
-    var t = inst.transform;
-    g.position.set(t.position[0], t.position[1], t.position[2]);
-    g.rotation.set(t.rotation[0] * DEG, t.rotation[1] * DEG, t.rotation[2] * DEG);
-    g.scale.set(t.scale[0], t.scale[1], t.scale[2]);
-  }
-  function freeCreate(inst) {
-    var g = new T.Group();
-    g.name = inst.name;
-    g.userData.instanceId = inst.id;
-    var obj = { group: g, visual: [], owned: [], missing: false };
-    freeObjs[inst.id] = obj;
-    freeBuildVisual(inst, obj);
-    freeApplyTransform(inst, g);
-    g.visible = inst.visible;
-  }
-  function freeDestroy(id) {
-    var obj = freeObjs[id];
-    if (!obj) return;
-    freeClearVisual(obj);
-    if (obj.group.parent) obj.group.parent.remove(obj.group);
-    delete freeObjs[id];
-  }
-  function freeLink(inst) {
-    var obj = freeObjs[inst.id];
-    if (!obj) return;
-    var po = inst.parentId && freeObjs[inst.parentId] ? freeObjs[inst.parentId].group : freeRoot;
-    if (obj.group.parent !== po) po.add(obj.group);
-  }
-  function freeUpdateObj(before, after) {
-    var obj = freeObjs[after.id];
-    if (!obj) return;
-    if (before.name !== after.name) {
-      obj.group.name = after.name;
-      obj.visual.forEach(function (v) { v.name = after.name + (after.source.type === "primitive" ? "_malha" : obj.missing ? "_faltando" : "_modelo"); });
-    }
-    if (JSON.stringify(before.transform) !== JSON.stringify(after.transform)) freeApplyTransform(after, obj.group);
-    if (before.visible !== after.visible) obj.group.visible = after.visible;
-    if (before.color !== after.color || before.double !== after.double || JSON.stringify(before.source) !== JSON.stringify(after.source)) freeBuildVisual(after, obj);
-  }
-  /* Só as peças que mudaram são tocadas: criar, apagar, atualizar e religar na hierarquia. */
-  function freeApply(changes) {
-    changes.forEach(function (c) { if (c.after === null) freeDestroy(c.id); });
-    changes.forEach(function (c) { if (c.before === null && c.after) freeCreate(c.after); });
-    changes.forEach(function (c) { if (c.before && c.after) freeUpdateObj(c.before, c.after); });
-    changes.forEach(function (c) { if (c.after) freeLink(c.after); });
-  }
-  function freeApplyAll() {
-    Object.keys(freeObjs).forEach(function (id) { freeDestroy(id); });
-    freeDoc.instances.forEach(freeCreate);
-    freeDoc.instances.forEach(freeLink);
-  }
-  function freeRestyle() {
-    if (!freeReady) return;
-    freeDoc.instances.forEach(function (inst) { if (freeObjs[inst.id]) freeBuildVisual(inst, freeObjs[inst.id]); });
-    freeRefreshBox();
-  }
-
-  /* ----- seleção e gizmo ----- */
-  function freeInstanceOf(o) {
-    for (; o; o = o.parent) if (o.userData && o.userData.instanceId) return o.userData.instanceId;
-    return null;
-  }
-  /* meshes que o clique pode atingir: ignora ocultos, bloqueados, grade, helpers e gizmo (nada disso está sob freeRoot) */
-  function freePickables() {
-    var out = [];
-    (function walk(o, locked) {
-      if (!o.visible) return;
-      var id = o.userData && o.userData.instanceId;
-      if (id) { var inst = FR.find(freeDoc, id); locked = !!(inst && inst.locked); }
-      if (o.isMesh && !locked) out.push(o);
-      o.children.forEach(function (c) { walk(c, locked); });
-    })(freeRoot, false);
-    return out;
-  }
-  function freePick(canvas, e) {
-    var r = canvas.getBoundingClientRect(), ray = new T.Raycaster();
-    ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    var hit = ray.intersectObjects(freePickables(), false)[0];
-    freeSelect(hit ? freeInstanceOf(hit.object) : null, true);
-  }
-  function freeBindCanvas(canvas) {
-    var downXY = null;
-    canvas.addEventListener("pointerdown", function (e) { downXY = [e.clientX, e.clientY]; });
-    canvas.addEventListener("pointerup", function (e) {
-      var moved = !downXY || Math.hypot(e.clientX - downXY[0], e.clientY - downXY[1]) > 5;
-      downXY = null;
-      if (!freeOn || moved || freeGizmoBusy || (e.button !== undefined && e.button !== 0)) return;
-      freePick(canvas, e);
-    });
-  }
-  function freeSnapApply() {
-    if (!freeTC) return;
-    freeTC.setTranslationSnap(freeSnap ? 0.05 : null);
-    freeTC.setRotationSnap(freeSnap ? 15 * DEG : null);
-    freeTC.setScaleSnap(freeSnap ? 0.05 : null);
-  }
-  /* O canvas é refeito ao trocar de estilo, então o gizmo (preso ao canvas) também é refeito */
-  function freeMakeTC() {
-    if (!freeReady) return;
-    if (freeTC) {
-      try { freeTC.detach(); scene.remove(freeTC); if (freeTC.dispose) freeTC.dispose(); } catch (e) { /* já solto */ }
-      freeTC = null;
-    }
-    if (!T.TransformControls || !renderer) return;
-    freeTC = new T.TransformControls(camera, renderer.domElement);
-    freeTC.setMode(freeTool === "select" ? "translate" : freeTool);
-    freeTC.setSpace(freeSpace);
-    freeTC.setSize(0.9);
-    freeSnapApply();
-    freeTC.addEventListener("dragging-changed", function (ev) {
-      if (controls) controls.enabled = !ev.value;
-      if (ev.value) freeGizmoBusy = true;
-      else { freeDragEnd(); setTimeout(function () { freeGizmoBusy = false; }, 0); }
-    });
-    scene.add(freeTC);
-    freeAttach();
-  }
-  function freeOnRenderer(canvas) { freeBindCanvas(canvas); freeMakeTC(); }
-  function freeAttach() {
-    if (!freeTC) return;
-    var obj = freeSel ? freeObjs[freeSel] : null, inst = freeSel ? FR.find(freeDoc, freeSel) : null;
-    if (freeOn && obj && inst && !inst.locked && inst.visible && freeTool !== "select") { freeTC.attach(obj.group); freeTC.enabled = true; }
-    else { freeTC.detach(); freeTC.enabled = false; }
-  }
-  function freeRefreshBox() {
-    var obj = freeSel ? freeObjs[freeSel] : null, inst = freeSel ? FR.find(freeDoc, freeSel) : null;
-    if (freeBox) {
-      if (freeOn && obj && inst && inst.visible) { freeBox.setFromObject(obj.group); freeBox.visible = true; } else freeBox.visible = false;
-    }
-  }
-  function freeSelect(id, fromView) {
-    if (id && (!freeDoc || !FR.find(freeDoc, id))) id = null;
-    freeSel = id;
-    freeAttach();
-    freeRefresh();
-    if (fromView && id) freeTab("props");
-  }
-  /* um comando por arrasto: a prévia roda em tempo real e o histórico recebe uma única entrada ao soltar */
-  function freeDragEnd() {
-    var obj = freeSel ? freeObjs[freeSel] : null;
-    if (!obj) return;
-    var g = obj.group;
-    freeCommit(FR.update(freeDoc, freeSel, { transform: {
-      position: [g.position.x, g.position.y, g.position.z],
-      rotation: [g.rotation.x / DEG, g.rotation.y / DEG, g.rotation.z / DEG],
-      scale: [g.scale.x, g.scale.y, g.scale.z] } }));
-  }
-
-  /* ----- comandos sobre o documento ----- */
-  function freeCommit(r, selectId) {
-    if (!r || r.error) { toast(r && r.error ? r.error : "Não foi possível."); freeRenderProps(); return false; }
-    if (!r.changes.length) { freeRenderProps(); return false; }
-    if (freeSel && r.changes.some(function (c) { return c.id === freeSel && c.after === null; })) { freeSel = null; freeAttach(); }
-    freeDoc = r.doc;
-    FR.record(freeHist, r.changes);
-    freeApply(r.changes);
-    if (selectId) { freeSel = selectId; freeAttach(); }
-    freeRefresh();
-    freePersist();
-    return true;
-  }
-  function freeStep(dir) {
-    var r = dir === "undo" ? FR.undo(freeHist, freeDoc) : FR.redo(freeHist, freeDoc);
-    if (!r) return;
-    if (freeSel && r.changes.some(function (c) { return c.id === freeSel && c.after === null; })) { freeSel = null; freeAttach(); }
-    freeDoc = r.doc;
-    freeApply(r.changes);
-    if (freeSel && !freeObjs[freeSel]) freeSel = null;
-    freeAttach();
-    freeRefresh();
-    freePersist();
-  }
-  function freeSpawn() {
-    var t = controls ? controls.target : { x: 0, y: 0.9, z: 0 }, n = freeDoc.counter % 5, q = function (v) { return Math.round(v * 100) / 100; };
-    return [q(t.x + (n - 2) * 0.15), Math.max(0.3, q(t.y)), q(t.z)];
-  }
-  function freeAddPreset(id) { var r = FR.addPreset(freeDoc, id, freeSpawn()); freeCommit(r, r.id); }
-  function freeAddPrim(p) { var r = FR.addPrimitive(freeDoc, p, freeSpawn()); freeCommit(r, r.id); }
-  function freeAddFile(assetId) {
-    var a = freeAssets[assetId];
-    if (!a) return;
-    var r = FR.add(freeDoc, { name: a.name, category: a.category, source: { type: "file", assetId: assetId }, transform: { position: freeSpawn() } });
-    freeCommit(r, r.id);
-  }
-  function freeDuplicate() { if (freeSel) { var r = FR.duplicate(freeDoc, freeSel); freeCommit(r, r.id); } }
-  function freeMirror() { if (freeSel) { var r = FR.mirror(freeDoc, freeSel); freeCommit(r, r.id); } }
-  function freeGroup() { if (freeSel) { var r = FR.groupSelected(freeDoc, freeSel); freeCommit(r, r.id); } }
-  function freeNewGroup() { var r = FR.addGroup(freeDoc, freeSpawn()); freeCommit(r, r.id); }
-  function freeDelete() {
-    if (!freeSel) return;
-    if (freeCommit(FR.remove(freeDoc, freeSel))) toast("Peça excluída. Desfazer traz de volta.");
-  }
-  function freeToggle(id, key) {
-    var inst = FR.find(freeDoc, id), p = {};
-    if (!inst) return;
-    p[key] = !inst[key];
-    freeCommit(FR.update(freeDoc, id, p));
-  }
-  /* trocar de pai mantém a pose no mundo: a matriz de mundo é preservada por Object3D.attach e depois gravada como transform local */
-  function freeReparent(id, parentId) {
-    var obj = freeObjs[id];
-    var r = FR.reparent(freeDoc, id, parentId || null);
-    if (r.error) { toast(r.error); freeRenderProps(); return; }
-    if (!r.changes.length || !obj) { freeRenderProps(); return; }
-    var np = parentId && freeObjs[parentId] ? freeObjs[parentId].group : freeRoot, g = obj.group;
-    freeRoot.updateMatrixWorld(true);
-    np.attach(g);
-    var u = FR.update(r.doc, id, { transform: {
-      position: [g.position.x, g.position.y, g.position.z],
-      rotation: [g.rotation.x / DEG, g.rotation.y / DEG, g.rotation.z / DEG],
-      scale: [g.scale.x, g.scale.y, g.scale.z] } });
-    freeCommit(FR.combine([r, u]));
-  }
-  function freeFrame() {
-    if (!freeRoot || !controls) return;
-    var target = freeSel && freeObjs[freeSel] ? freeObjs[freeSel].group : freeRoot;
-    freeRoot.updateMatrixWorld(true);
-    var box = new T.Box3().setFromObject(target);
-    if (box.isEmpty && box.isEmpty()) { toast("Nada para enquadrar."); return; }
-    var c = box.getCenter(new T.Vector3()), s = box.getSize(new T.Vector3());
-    var d = Math.max(s.x, s.y, s.z, 0.2) * 2.4 + 0.8;
-    var dx = camera.position.x - controls.target.x, dy = camera.position.y - controls.target.y, dz = camera.position.z - controls.target.z;
-    var len = Math.hypot(dx, dy, dz) || 1;
-    camera.position.set(c.x + dx / len * d, c.y + dy / len * d, c.z + dz / len * d);
-    controls.target.set(c.x, c.y, c.z);
-    controls.update();
-  }
-
-  /* ----- GLB próprio ("Minhas peças") ----- */
-  function freeHash(buf) {
-    var u = new Uint8Array(buf), h = 2166136261 >>> 0, i;
-    for (i = 0; i < u.length; i++) { h ^= u[i]; h = Math.imul(h, 16777619) >>> 0; }
-    return "glb-" + h.toString(16) + "-" + u.length;
-  }
-  function freeReadGLB(buf, fileName) {
-    if (!T.GLTFLoader) { toast("O leitor de GLB não carregou. Verifique a conexão e recarregue."); return; }
-    var head = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
-    if (head.length < 4 || String.fromCharCode(head[0], head[1], head[2], head[3]) !== "glTF") { toast(fileName + ": não é um .glb binário."); return; }
-    var id = freeHash(buf);
-    if (freeAssets[id]) { toast("Essa peça já está em Minhas peças."); return; }
-    try {
-      new T.GLTFLoader().parse(buf, "", function (g) {
-        try { freeRegisterAsset(id, g, fileName); } catch (e) { toast("Não consegui preparar " + fileName + ": " + (e && e.message ? e.message : "erro")); }
-      }, function (e) { toast("Não consegui ler " + fileName + (e && e.message ? ": " + e.message : ".")); });
-    } catch (e) { toast("Não consegui ler " + fileName + "."); }
-  }
-  function freeRegisterAsset(id, g, fileName) {
-    var scn = g.scene || (g.scenes && g.scenes[0]);
-    if (!scn) throw new Error("arquivo sem cena");
-    /* malha com esqueleto vira malha estática na pose de repouso: clonar SkinnedMesh deixaria a cópia presa aos ossos do original */
-    var skinned = [];
-    scn.traverse(function (o) { if (o.isSkinnedMesh) skinned.push(o); });
-    skinned.forEach(function (o) {
-      var m = new T.Mesh(o.geometry, o.material);
-      m.name = o.name; m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale);
-      if (o.parent) { o.parent.add(m); o.parent.remove(o); }
-    });
-    scn.updateMatrixWorld(true);
-    var box = new T.Box3().setFromObject(scn);
-    if (box.isEmpty && box.isEmpty()) throw new Error("arquivo sem geometria");
-    var size = box.getSize(new T.Vector3()), ctr = box.getCenter(new T.Vector3());
-    var big = Math.max(size.x, size.y, size.z), k = big > 1e-6 && isFinite(big) ? 0.8 / big : 1;
-    scn.scale.set(scn.scale.x * k, scn.scale.y * k, scn.scale.z * k);
-    scn.position.set(scn.position.x * k - ctr.x * k, scn.position.y * k - ctr.y * k, scn.position.z * k - ctr.z * k);
-    var tpl = new T.Group();
-    tpl.add(scn);
-    var name = String(fileName || "Peça").replace(/\.glb$/i, "").slice(0, 40) || "Peça";
-    tpl.name = name;
-    freeAssets[id] = { id: id, name: name, template: tpl, category: "generic" };
-    if (freeReady) {
-      freeDoc.instances.forEach(function (inst) {
-        if (inst.source.type === "file" && inst.source.assetId === id && freeObjs[inst.id]) freeBuildVisual(inst, freeObjs[inst.id]);
-      });
-      freeRefreshBox();
-    }
-    freeRenderAssets();
-    toast("“" + name + "” entrou em Minhas peças (maior lado ajustado para 0,8 m).");
-  }
-
-  /* ----- projetos salvos, exportação ----- */
-  function freeProjects() {
-    try { var v = JSON.parse(store(FREE_PROJ) || "[]"); return Array.isArray(v) ? v : []; } catch (e) { return []; }
-  }
-  function freeSaveProject() {
-    var list = freeProjects().filter(function (p) { return p && p.name !== freeDoc.name; });
-    list.unshift({ at: Date.now(), name: freeDoc.name, doc: JSON.parse(FR.serialize(freeDoc)) });
-    if (freeSaveKey(FREE_PROJ, JSON.stringify(list.slice(0, 12)))) { toast("Criatura salva neste navegador."); freeRenderProjects(); }
-    else toast("O armazenamento do navegador está cheio ou bloqueado. Use “Arquivo JSON”.");
-  }
-  function freeLoadDoc(doc, msg) {
-    freeSel = null; freeAttach();
-    freeDoc = doc;
-    freeHist = FR.newHistory();
-    freeApplyAll();
-    freeRefresh();
-    freePersist();
-    toast(msg);
-  }
-  function freeLoadText(text) {
-    var r = FR.sanitize(text);
-    if (!r.ok) { toast(r.error); return; }
-    var missing = r.doc.instances.filter(function (i) { return i.source.type === "file" && !freeAssets[i.source.assetId]; }).length;
-    freeLoadDoc(r.doc, r.notices.concat(missing ? [missing + " peça(s) de arquivo GLB aparecem como caixas laranja: envie o mesmo .glb em Minhas peças."] : ["Criatura carregada."]).join(" "));
-  }
-  function freeFileBase() {
-    return (freeDoc.name || "criatura").replace(/[^A-Za-z0-9À-ÿ _-]/g, "").trim().replace(/\s+/g, "-") || "criatura";
-  }
-  function freeHideHelpers() {
-    var s = { box: freeBox ? freeBox.visible : false, tc: freeTC ? freeTC.visible : false, grid: freeGrid ? freeGrid.visible : false };
-    if (freeBox) freeBox.visible = false;
-    if (freeTC) freeTC.visible = false;
-    if (freeGrid) freeGrid.visible = false;
-    return function () { if (freeBox) freeBox.visible = s.box; if (freeTC) freeTC.visible = s.tc; if (freeGrid) freeGrid.visible = s.grid; };
-  }
-  function exportFreeGLB() {
-    if (!T.GLTFExporter) { toast("Exportador 3D não carregou."); return; }
-    if (!freeDoc.instances.length) { toast("Adicione peças antes de exportar."); return; }
-    var hidden = [];
-    freeRoot.traverse(function (o) { if (o.userData && o.userData.placeholder && o.visible) { hidden.push(o); o.visible = false; } });
-    var restore = function () { hidden.forEach(function (o) { o.visible = true; }); };
-    var viaCap = !!downloads;
-    freeRoot.name = freeDoc.name;
-    try {
-      new T.GLTFExporter().parse(freeRoot, function (result) {
-        restore();
-        if (viaCap) saveFile(freeFileBase() + ".gltf.json", JSON.stringify(result), "application/json", "Salvo. Renomeie para .gltf para abrir no Blender.");
-        else saveFile(freeFileBase() + ".glb", result, "model/gltf-binary", "Modelo gerado.");
-      }, { binary: !viaCap });
-    } catch (e) { restore(); toast("Não consegui exportar o modelo."); }
-  }
-
-  /* ----- interface ----- */
-  function freeStats() {
-    var tris = 0, n = freeDoc.instances.length;
-    Object.keys(freeObjs).forEach(function (id) {
-      freeObjs[id].visual.forEach(function (v) {
-        v.traverse(function (o) {
-          var g = o.isMesh && !(o.userData && o.userData.placeholder) ? o.geometry : null;
-          if (!g) return;
-          tris += g.index ? g.index.count / 3 : g.attributes && g.attributes.position ? g.attributes.position.count / 3 : 0;
-        });
-      });
-    });
-    tris = Math.round(tris);
-    var warn = n > 200 || tris > 150000 ? " Muitas peças ou triângulos: o editor pode ficar lento em celulares." : "";
-    return { n: n, tris: tris, text: n + " peça(s) · cerca de " + tris + " triângulos." + warn };
-  }
-  function freeSummary() {
-    if (!freeOn) return;
-    $("summary").textContent = "Criador Livre · " + freeDoc.instances.length + " peça(s)";
-  }
-  function freeSyncButtons() {
-    if (!freeOn) return;
-    $("undo").disabled = freeHist.undo.length === 0;
-    $("redo").disabled = freeHist.redo.length === 0;
-  }
-  function freeRefresh() {
-    if (!freeReady) return;
-    freeRoot.name = freeDoc.name;
-    freeRefreshBox();
-    freeRenderTree();
-    freeRenderProps();
-    freeSyncButtons();
-    freeSummary();
-    $("f-stats").textContent = freeStats().text;
-    $("f-proj-name").value = freeDoc.name;
-  }
-  function freeTab(id) {
-    freeTabId = id;
-    FREE_TABS.forEach(function (t) {
-      var on = t[0] === id;
-      freeRefs.tabs[t[0]].setAttribute("aria-selected", String(on));
-      freeRefs.tabs[t[0]].tabIndex = on ? 0 : -1;
-      $("ftab-" + t[0]).hidden = !on;
-    });
-  }
-  function freeEl(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  }
-  function freeRenderTree() {
-    var box = $("f-tree"), list = FR.tree(freeDoc);
-    box.textContent = "";
-    $("f-tree-empty").hidden = list.length > 0;
-    list.forEach(function (n) {
-      var inst = n.inst, li = document.createElement("li");
-      var b = freeEl("button", "slot");
-      b.type = "button";
-      b.setAttribute("aria-pressed", String(inst.id === freeSel));
-      b.style.marginLeft = n.depth * 14 + "px";
-      b.appendChild(freeEl("strong", "", inst.name));
-      b.appendChild(freeEl("span", "", freeCatLabel(inst.category) + (inst.source.type === "group" ? " · grupo" : inst.source.type === "file" ? " · GLB" : "") + (inst.visible ? "" : " · oculta") + (inst.locked ? " · bloqueada" : "")));
-      b.addEventListener("click", function () { freeSelect(inst.id); });
-      var eye = freeEl("button", "icon-btn", inst.visible ? "◉" : "○");
-      eye.type = "button"; eye.setAttribute("aria-label", (inst.visible ? "Ocultar " : "Mostrar ") + inst.name);
-      eye.addEventListener("click", function () { freeToggle(inst.id, "visible"); });
-      var lk = freeEl("button", "icon-btn", inst.locked ? "▣" : "▢");
-      lk.type = "button"; lk.setAttribute("aria-label", (inst.locked ? "Desbloquear " : "Bloquear ") + inst.name);
-      lk.addEventListener("click", function () { freeToggle(inst.id, "locked"); });
-      li.appendChild(b); li.appendChild(eye); li.appendChild(lk);
-      box.appendChild(li);
-    });
-  }
-  function freeNumRow(boxId, prefix, step) {
-    var box = $(boxId);
-    [["x", "X"], ["y", "Y"], ["z", "Z"]].forEach(function (a, i) {
-      var lab = document.createElement("label"), inp = document.createElement("input");
-      inp.type = "number"; inp.step = step; inp.id = "f-" + prefix + a[0];
-      lab.textContent = a[1]; lab.appendChild(inp);
-      inp.addEventListener("change", function () { freeSetField(prefix, i, inp.value); });
-      box.appendChild(lab);
-    });
-  }
-  function freeSetField(prefix, i, raw) {
-    var inst = freeSel ? FR.find(freeDoc, freeSel) : null, v = parseFloat(raw);
-    if (!inst || !isFinite(v)) { freeRenderProps(); return; }
-    var t = JSON.parse(JSON.stringify(inst.transform)), key = prefix === "p" ? "position" : prefix === "r" ? "rotation" : "scale";
-    t[key][i] = v;
-    freeCommit(FR.update(freeDoc, freeSel, { transform: t }));
-  }
-  function freeParamRow(box, id, key, spec, val) {
-    var row = freeEl("div", "row"), lab = freeEl("label", "", spec.label), out = freeEl("output", "", String(val)), inp = document.createElement("input");
-    inp.type = "range"; inp.min = spec.min; inp.max = spec.max; inp.step = spec.step; inp.value = val; inp.id = "f-par-" + key;
-    lab.htmlFor = inp.id;
-    inp.addEventListener("input", function () { out.textContent = inp.value; });
-    inp.addEventListener("change", function () { var p = {}; p[key] = inp.value; freeCommit(FR.update(freeDoc, id, { params: p })); });
-    row.appendChild(lab); row.appendChild(out); row.appendChild(inp);
-    box.appendChild(row);
-  }
-  function freeRenderProps() {
-    if (!freeReady) return;
-    var inst = freeSel ? FR.find(freeDoc, freeSel) : null;
-    $("f-noselect").hidden = !!inst;
-    $("f-props").hidden = !inst;
-    if (!inst) return;
-    var lock = inst.locked;
-    $("f-name").value = inst.name;
-    $("f-cat-sel").value = inst.category;
-    $("f-origin").textContent = inst.source.type === "primitive" ? "Forma: " + FR.PRIMS[inst.source.prim].label + " (editável)" :
-      inst.source.type === "group" ? "Grupo vazio: serve para mover várias peças juntas." :
-      freeAssets[inst.source.assetId] ? "Peça de arquivo GLB (referenciada, não embutida)." : "Falta o arquivo GLB desta peça: envie o mesmo arquivo em Minhas peças.";
-    var pk = [["p", "position"], ["r", "rotation"], ["s", "scale"]];
-    pk.forEach(function (k) {
-      ["x", "y", "z"].forEach(function (a, i) { $("f-" + k[0] + a).value = String(inst.transform[k[1]][i]); $("f-" + k[0] + a).disabled = lock; });
-    });
-    $("f-su").value = String(Math.abs(inst.transform.scale[0]));
-    $("f-su").disabled = lock;
-    $("f-color").value = inst.color || (inst.source.type === "primitive" ? "#9aa4ae" : "#ffffff");
-    $("f-double").checked = !!inst.double;
-    $("f-name").disabled = $("f-cat-sel").disabled = $("f-parent").disabled = $("f-color").disabled = $("f-double").disabled = lock;
-    $("f-hide").textContent = inst.visible ? "Ocultar" : "Mostrar";
-    $("f-lock").textContent = lock ? "Desbloquear" : "Bloquear";
-    // pai: qualquer peça que não seja ela mesma nem descendente
-    var ps = $("f-parent"), banned = {};
-    banned[inst.id] = 1;
-    FR.descendants(freeDoc, inst.id).forEach(function (d) { banned[d.id] = 1; });
-    ps.textContent = "";
-    var o0 = freeEl("option", "", "(nenhum, direto na criatura)"); o0.value = ""; ps.appendChild(o0);
-    FR.tree(freeDoc).forEach(function (n) {
-      if (banned[n.inst.id]) return;
-      var o = freeEl("option", "", new Array(n.depth + 1).join("– ") + n.inst.name); o.value = n.inst.id; ps.appendChild(o);
-    });
-    ps.value = inst.parentId || "";
-    // parâmetros da forma
-    var pb = $("f-params");
-    pb.textContent = "";
-    $("f-params-box").hidden = inst.source.type !== "primitive";
-    if (inst.source.type === "primitive") {
-      var spec = FR.PRIMS[inst.source.prim].params;
-      Object.keys(spec).forEach(function (k) { freeParamRow(pb, inst.id, k, spec[k], inst.source.params[k]); });
-    }
-  }
-  function freeRenderAssets() {
-    var box = $("f-assets"), ids = Object.keys(freeAssets);
-    box.textContent = "";
-    $("f-assets-empty").hidden = ids.length > 0;
-    ids.forEach(function (id) {
-      var a = freeAssets[id], li = document.createElement("li");
-      var add = freeEl("button", "btn", "Adicionar: " + a.name);
-      add.type = "button";
-      add.addEventListener("click", function () { freeAddFile(id); });
-      var del = freeEl("button", "icon-btn", "Tirar da lista");
-      del.type = "button";
-      del.addEventListener("click", function () {
-        var inUse = freeDoc.instances.some(function (i) { return i.source.type === "file" && i.source.assetId === id; });
-        if (inUse) { toast("Há peças da criatura usando este arquivo. Exclua-as antes."); return; }
-        delete freeAssets[id]; freeRenderAssets();
-      });
-      li.appendChild(add); li.appendChild(del);
-      box.appendChild(li);
-    });
-  }
-  function freeRenderPresets() {
-    var q = ($("f-search").value || "").trim().toLowerCase(), cat = $("f-filter").value, box = $("f-presets"), n = 0;
-    box.textContent = "";
-    FR.PRESETS.forEach(function (p) {
-      if (cat && p.category !== cat) return;
-      if (q && (p.label + " " + freeCatLabel(p.category)).toLowerCase().indexOf(q) === -1) return;
-      n++;
-      var b = freeEl("button", "chip", p.label);
-      b.type = "button"; b.title = freeCatLabel(p.category);
-      b.addEventListener("click", function () { freeAddPreset(p.id); });
-      box.appendChild(b);
-    });
-    $("f-presets-empty").hidden = n > 0;
-  }
-  function freeRenderProjects() {
-    var box = $("f-projects"), list = freeProjects();
-    box.textContent = "";
-    $("f-projects-empty").hidden = list.length > 0;
-    list.forEach(function (p, i) {
-      var li = document.createElement("li"), b = freeEl("button", "slot");
-      b.type = "button";
-      b.appendChild(freeEl("strong", "", p.name || "Criatura"));
-      b.appendChild(freeEl("span", "", (p.doc && p.doc.instances ? p.doc.instances.length : 0) + " peça(s) · " + new Date(p.at).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })));
-      b.addEventListener("click", function () { var r = FR.sanitize(p.doc); if (r.ok) freeLoadText(JSON.stringify(r.doc)); else toast(r.error); });
-      var del = freeEl("button", "icon-btn", "Excluir");
-      del.type = "button"; del.setAttribute("aria-label", "Excluir " + (p.name || "criatura"));
-      del.addEventListener("click", function () { var l = freeProjects(); l.splice(i, 1); freeSaveKey(FREE_PROJ, JSON.stringify(l)); freeRenderProjects(); });
-      li.appendChild(b); li.appendChild(del);
-      box.appendChild(li);
-    });
-  }
-  function freeSyncTools() {
-    ["select", "translate", "rotate", "scale"].forEach(function (t) { $("ftool-" + t).setAttribute("aria-pressed", String(freeTool === t)); });
-    $("ftool-space").textContent = freeSpace === "world" ? "Eixos: globais" : "Eixos: locais";
-    $("ftool-snap").setAttribute("aria-pressed", String(freeSnap));
-    $("ftool-grid").setAttribute("aria-pressed", String(freeGridOn));
-  }
-  function freeSetTool(t) {
-    freeTool = t;
-    if (freeTC && t !== "select") freeTC.setMode(t);
-    freeAttach();
-    freeSyncTools();
-  }
-  function freeKey(e) {
-    if (!freeOn) return;
-    var tg = e.target && e.target.tagName;
-    if (tg === "INPUT" || tg === "TEXTAREA" || tg === "SELECT") return;
-    var k = String(e.key || "").toLowerCase(), mod = e.ctrlKey || e.metaKey, stop = function () { if (e.preventDefault) e.preventDefault(); };
-    if (mod) {
-      if (k === "z") { stop(); freeStep(e.shiftKey ? "redo" : "undo"); }
-      else if (k === "y") { stop(); freeStep("redo"); }
-      else if (k === "d") { stop(); freeDuplicate(); }
-      return;
-    }
-    if (k === "q") freeSetTool("select");
-    else if (k === "w") freeSetTool("translate");
-    else if (k === "e") freeSetTool("rotate");
-    else if (k === "r") freeSetTool("scale");
-    else if (k === "f") freeFrame();
-    else if (k === "delete" || k === "backspace") { stop(); freeDelete(); }
-    else if (k === "escape") freeSelect(null);
-  }
-
-  /* ----- troca de modo ----- */
-  function freeCamSnap() { return { p: [camera.position.x, camera.position.y, camera.position.z], t: [controls.target.x, controls.target.y, controls.target.z] }; }
-  function freeCamRestore(s) { camera.position.set(s.p[0], s.p[1], s.p[2]); controls.target.set(s.t[0], s.t[1], s.t[2]); controls.update(); }
-  function freeApplyControls() {
-    if (!controls) return;
-    if (freeOn) { controls.enablePan = true; controls.minDistance = 0.3; controls.maxDistance = 30; }
-    else { controls.enablePan = false; controls.minDistance = 1.6; controls.maxDistance = 7; }
-  }
-  function freeApplyStage() {
-    if (lights.ring) lights.ring.visible = !freeOn;
-    if (lights.blob) lights.blob.visible = !freeOn;
-    if (lights.floor) lights.floor.scale.set(freeOn ? 3 : 1, freeOn ? 3 : 1, 1);
-    if (lights.key && lights.key.shadow && lights.key.shadow.camera) {
-      var s = freeOn ? 4 : 2, c = lights.key.shadow.camera;
-      c.left = c.bottom = -s; c.right = c.top = s;
-      if (c.updateProjectionMatrix) c.updateProjectionMatrix();
-    }
-  }
-  function freeSetMode(on) {
-    on = !!on;
-    if (on === freeOn || !scene) return;
-    if (on) {
-      try { freeInit(); } catch (e) { toast("Não consegui abrir o Criador Livre: " + (e && e.message ? e.message : "erro")); return; }
-      charCamSaved = freeCamSnap();
-    } else {
-      freeCamSaved = freeCamSnap();
-      freeSel = null; freeAttach();
-    }
-    freeOn = on;
-    freeRefreshBox();
-    store("forja.modo", on ? "free" : "char");
-    freeRoot.visible = on;
-    freeGrid.visible = on && freeGridOn;
-    if (charRoot) charRoot.visible = !on && !(glb && glb.on);
-    if (glb && glb.root) glb.root.visible = !on;
-    $("char-panel").hidden = on; $("free-panel").hidden = !on; $("free-tools").hidden = !on;
-    $("sockets").hidden = on; $("random").hidden = on; $("redo").hidden = !on;
-    $("mode-char").setAttribute("aria-pressed", String(!on)); $("mode-free").setAttribute("aria-pressed", String(on));
-    $("badge").textContent = on ? "Arraste para girar · dois dedos ou botão direito para deslocar" : "Arraste para girar · pinça para zoom";
-    freeApplyControls();
-    freeApplyStage();
-    if (on) {
-      freeCamRestore(freeCamSaved || { p: [0, 1.6, 5.5], t: [0, 0.9, 0] });
-      freeSyncTools();
-      freeAttach();
-      freeRefresh();
-    } else {
-      freeCamRestore(charCamSaved || { p: [0.6, 1.25, 4.4], t: [0, 0.92, 0] });
-      $("undo").disabled = history.length === 0;
-      updateSummary();
-    }
-  }
-  function freeInit() {
-    if (freeReady) return;
-    freeRoot = new T.Group();
-    freeRoot.name = "Criatura";
-    freeRoot.userData.freeRoot = true;
-    scene.add(freeRoot);
-    freeGrid = new T.GridHelper(12, 24, 0x7c8794, 0x56606a);
-    freeGrid.position.y = 0.003;
-    if (freeGrid.material) { freeGrid.material.transparent = true; freeGrid.material.opacity = 0.5; }
-    scene.add(freeGrid);
-    freeBox = new T.BoxHelper(freeRoot, 0xffb020);
-    freeBox.visible = false;
-    scene.add(freeBox);
-    freeHist = FR.newHistory();
-    var saved = store(FREE_KEY), r = saved ? FR.sanitize(saved) : null;
-    freeDoc = r && r.ok ? r.doc : FR.newDoc();
-    freeReady = true;
-    if (!T.TransformControls) toast("O gizmo de arrastar não carregou (conexão). Use os campos numéricos em Propriedades.");
-    freeMakeTC();
-    freeApplyAll();
-    if (r && r.ok) toastAll(r.notices);
-  }
-  function freeTick() {
-    if (freeBox && freeBox.visible) freeBox.update();
-  }
-
-  function freeBind() {
-    FREE_TABS.forEach(function (t) {
-      var b = freeEl("button", "", t[1]);
-      b.type = "button"; b.setAttribute("role", "tab"); b.id = "ft-" + t[0]; b.setAttribute("aria-controls", "ftab-" + t[0]);
-      b.addEventListener("click", function () { freeTab(t[0]); });
-      b.addEventListener("keydown", function (e) {
-        var i = FREE_TABS.findIndex(function (x) { return x[0] === t[0]; });
-        var j = e.key === "ArrowRight" ? (i + 1) % FREE_TABS.length : e.key === "ArrowLeft" ? (i + FREE_TABS.length - 1) % FREE_TABS.length : -1;
-        if (j >= 0) { freeTab(FREE_TABS[j][0]); freeRefs.tabs[FREE_TABS[j][0]].focus(); }
-      });
-      $("free-tablist").appendChild(b);
-      freeRefs.tabs[t[0]] = b;
-    });
-    freeTab("pecas");
-    // catálogo: busca + categoria
-    var f0 = freeEl("option", "", "Todas as categorias"); f0.value = ""; $("f-filter").appendChild(f0);
-    FR.CATEGORIES.forEach(function (c) {
-      var o = freeEl("option", "", c[1]); o.value = c[0]; $("f-filter").appendChild(o);
-      var o2 = freeEl("option", "", c[1]); o2.value = c[0]; $("f-cat-sel").appendChild(o2);
-    });
-    $("f-search").addEventListener("input", freeRenderPresets);
-    $("f-filter").addEventListener("change", freeRenderPresets);
-    freeRenderPresets();
-    FR.PRIM_IDS.forEach(function (p) {
-      var b = freeEl("button", "chip", FR.PRIMS[p].label);
-      b.type = "button";
-      b.addEventListener("click", function () { freeAddPrim(p); });
-      $("f-prims").appendChild(b);
-    });
-    freeNumRow("f-pos", "p", "0.05"); freeNumRow("f-rot", "r", "5"); freeNumRow("f-scl", "s", "0.05");
-    $("f-su").addEventListener("change", function () {
-      var inst = freeSel ? FR.find(freeDoc, freeSel) : null, v = Math.abs(parseFloat($("f-su").value));
-      if (!inst || !isFinite(v) || v === 0) { freeRenderProps(); return; }
-      freeCommit(FR.update(freeDoc, freeSel, { transform: { scale: inst.transform.scale.map(function (s) { return (s < 0 ? -1 : 1) * v; }) } }));
-    });
-    $("f-name").addEventListener("change", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { name: $("f-name").value })); });
-    $("f-cat-sel").addEventListener("change", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { category: $("f-cat-sel").value })); });
-    $("f-parent").addEventListener("change", function () { if (freeSel) freeReparent(freeSel, $("f-parent").value || null); });
-    $("f-color").addEventListener("input", function () {
-      var obj = freeSel ? freeObjs[freeSel] : null;
-      if (!obj) return;
-      obj.visual.forEach(function (v) { v.traverse(function (o) { if (o.isMesh && o.material && obj.owned.indexOf(o.material) !== -1) freeSetColor(o.material, $("f-color").value); }); });
-    });
-    $("f-color").addEventListener("change", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { color: $("f-color").value })); });
-    $("f-color-clear").addEventListener("click", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { color: "" })); });
-    $("f-double").addEventListener("change", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { double: $("f-double").checked })); });
-    $("f-dup").addEventListener("click", freeDuplicate);
-    $("f-mirror").addEventListener("click", freeMirror);
-    $("f-group").addEventListener("click", freeGroup);
-    $("f-hide").addEventListener("click", function () { if (freeSel) freeToggle(freeSel, "visible"); });
-    $("f-lock").addEventListener("click", function () { if (freeSel) freeToggle(freeSel, "locked"); });
-    $("f-frame").addEventListener("click", freeFrame);
-    $("f-del").addEventListener("click", freeDelete);
-    $("f-new-group").addEventListener("click", freeNewGroup);
-    // arquivos GLB
-    $("f-glb-file").addEventListener("change", function () {
-      var files = $("f-glb-file").files ? Array.prototype.slice.call($("f-glb-file").files) : [];
-      files.forEach(function (f) {
-        if (f.size > 40 * 1024 * 1024) { toast(f.name + ": arquivo muito grande (limite de 40 MB)."); return; }
-        var done = function (buf) { freeReadGLB(buf, f.name); };
-        if (f.arrayBuffer) f.arrayBuffer().then(done, function () { toast("Não consegui ler " + f.name + "."); });
-        else { var fr = new FileReader(); fr.onload = function () { done(fr.result); }; fr.onerror = function () { toast("Não consegui ler " + f.name + "."); }; fr.readAsArrayBuffer(f); }
-      });
-      $("f-glb-file").value = "";
-    });
-    // projeto
-    $("f-proj-name").addEventListener("change", function () {
-      var v = $("f-proj-name").value.trim().slice(0, 60);
-      if (!v) { $("f-proj-name").value = freeDoc.name; return; }
-      freeDoc = JSON.parse(FR.serialize(freeDoc)); freeDoc.name = v; freeRoot.name = v; freePersist();
-    });
-    $("f-save").addEventListener("click", freeSaveProject);
-    $("f-new").addEventListener("click", function () { freeLoadDoc(FR.newDoc(), "Nova criatura. Se você tinha salvado a anterior, ela continua na lista."); });
-    $("f-png").addEventListener("click", exportPNG);
-    $("f-glb").addEventListener("click", exportFreeGLB);
-    $("f-json").addEventListener("click", function () { saveFile(freeFileBase() + ".criatura.json", FR.serialize(freeDoc), "application/json"); });
-    $("f-copy").addEventListener("click", function () {
-      var text = FR.serialize(freeDoc);
-      var done = function () { toast("JSON copiado."); };
-      var fail = function () { $("f-json-box").value = text; $("f-json-box").select(); toast("Copie o texto selecionado."); };
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail); else fail();
-    });
-    $("f-load").addEventListener("click", function () { freeLoadText($("f-json-box").value); });
-    $("f-json-file").addEventListener("change", function () {
-      var f = $("f-json-file").files && $("f-json-file").files[0];
-      if (!f) return;
-      if (f.size > 8 * 1024 * 1024) { toast("Arquivo grande demais para um projeto."); return; }
-      var fr = new FileReader();
-      fr.onload = function () { freeLoadText(String(fr.result)); };
-      fr.onerror = function () { toast("Não consegui ler o arquivo."); };
-      fr.readAsText(f);
-      $("f-json-file").value = "";
-    });
-    freeRenderProjects();
-    freeRenderAssets();
-    // barra de ferramentas do palco
-    ["select", "translate", "rotate", "scale"].forEach(function (t) { $("ftool-" + t).addEventListener("click", function () { freeSetTool(t); }); });
-    $("ftool-space").addEventListener("click", function () { freeSpace = freeSpace === "world" ? "local" : "world"; if (freeTC) freeTC.setSpace(freeSpace); freeSyncTools(); });
-    $("ftool-snap").addEventListener("click", function () { freeSnap = !freeSnap; freeSnapApply(); freeSyncTools(); });
-    $("ftool-grid").addEventListener("click", function () { freeGridOn = !freeGridOn; if (freeGrid) freeGrid.visible = freeOn && freeGridOn; freeSyncTools(); });
-    $("ftool-frame").addEventListener("click", freeFrame);
-    $("redo").addEventListener("click", function () { freeStep("redo"); });
-    $("mode-char").addEventListener("click", function () { freeSetMode(false); });
-    $("mode-free").addEventListener("click", function () { freeSetMode(true); });
-    document.addEventListener("keydown", freeKey);
-    freeSyncTools();
-  }
-
 
   /* ---------- início ---------- */
   function start() {
@@ -5797,21 +3239,15 @@ button, select, input { font: inherit; color: inherit; }
     if (th === "dark" || th === "light") document.documentElement.setAttribute("data-theme", th);
     if (!T || !T.OrbitControls) { $("fallback").hidden = false; return; }
     buildUI();
-    kfBind();
-    glbBind();
-    freeBind();
     var saved = store("forja.atual");
     if (saved) { var r = C.sanitize(saved); if (r.ok) ch = r.character; }
     initScene();
     rebuild();
     syncUI();
-    syncStyleUI();
     renderSlots();
-    kfRefresh();
     var tab = store("forja.aba");
     selectTab(TABS.some(function (t) { return t[0] === tab; }) ? tab : "base");
     $("undo").disabled = true;
-    if (store("forja.modo") === "free") freeSetMode(true);
     if (window.claude && window.claude.use) {
       window.claude.use("downloads").then(function (d) { downloads = d || null; }, function () { downloads = null; });
     }
@@ -5820,5 +3256,4 @@ button, select, input { font: inherit; color: inherit; }
 })();
 
 </script>
-
 </body></html>

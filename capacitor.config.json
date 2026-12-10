@@ -1,0 +1,6 @@
+{
+  "appId": "com.forjadepersonagens.app",
+  "appName": "Forja de Personagens",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}

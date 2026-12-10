@@ -1,1 +1,75 @@
 # MobMaker
+
+**Forja de Personagens**: editor 3D que roda no navegador (HTML único, Three.js r128) e vira app Android (APK) pelo GitHub Actions.
+
+Dois modos no mesmo editor:
+
+- **Personagem**: monta humanoides, animais e criaturas folclóricas por peças e encaixes, com sliders de proporção, estilo gráfico PS2, editor de keyframes, importação de corpo GLB com esqueleto e exportação em PNG, GLB e JSON.
+- **Criador Livre**: monta monstros com quantas peças quiser (cabeças, braços, tentáculos, asas, olhos, formas básicas e GLBs próprios), sem regras de anatomia. Mover, girar e escalar com gizmo ou campos numéricos, hierarquia opcional, duplicar, espelhar, agrupar, desfazer e refazer, projetos salvos e exportação em GLB, PNG e JSON.
+
+## Baixar o APK
+
+1. Aba **Actions** → execução mais recente de **Android APK** que esteja verde.
+2. Em **Artifacts**, baixe `Forja-de-Personagens-APK-debug` (zip com o `.apk`).
+3. No celular, permita instalar apps de fontes desconhecidas e abra o `.apk`.
+
+O APK de teste (debug) é assinado com uma chave de depuração e instala direto. Para um APK de lançamento assinado por você, veja "Assinatura" abaixo. Ao criar uma tag `v*` (por exemplo `v1.0.0`), o APK vai para a página de **Releases**.
+
+No app instalado, o Three.js vai dentro do APK (funciona sem internet). As fontes do Google continuam vindo da rede quando há conexão; sem ela, entra a fonte padrão do sistema. Os botões de exportar (PNG, GLB, JSON, vídeo) gravam o arquivo no cache do app e abrem a folha de **compartilhar** do Android, de onde você escolhe Salvar em Arquivos, Drive etc.
+
+## Como o projeto é organizado
+
+```
+src/                 código-fonte: free.js (núcleo do Criador Livre), free-ui.js, keys.js, rig.js e o HTML base 2.0
+build/               patches em Python aplicados em cadeia: PS2 → animação → corpo GLB → Criador Livre
+scripts/             build-html.sh, prepare-web.js (pasta www do APK) e native-shim.js (ponte Android)
+test/                testes (node --test) com Three.js e DOM simulados
+.github/workflows/   CI/CD do APK
+```
+
+O HTML final nasce de `src/Forja-2.0-original.html` + patches; ele não é versionado (fica em `dist/`).
+
+## Rodar localmente
+
+Requisitos: Node 18+ e Python 3.
+
+```bash
+npm install          # Capacitor, plugins e three@0.128.0
+npm test             # gera os HTML e roda todos os testes
+npm run prepare:web  # monta www/ (precisa do build:html antes)
+```
+
+Abrir no navegador: `dist/Forja-de-Personagens-Criador-Livre.html` depois de `npm run build:html`.
+
+## CI/CD (`.github/workflows/android-apk.yml`)
+
+| Quando | O que roda |
+| --- | --- |
+| push em `main`, pull request, execução manual | testes → APK debug (artifact por 30 dias) |
+| tag `v*` | o mesmo, mais o APK assinado (se houver keystore) anexado à Release |
+
+Etapas do job de APK: Android SDK do runner, `npm install`, geração do HTML, `www/` com Three.js local, `cap add android` e `cap sync`, versão = número da execução (`versionCode`), `gradlew assembleDebug`.
+
+### Assinatura (APK de lançamento)
+
+Crie uma keystore uma vez e guarde-a com segurança (quem perde a chave não consegue mais atualizar o app já instalado):
+
+```bash
+keytool -genkeypair -v -keystore forja.jks -alias forja -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 forja.jks   # copie a saída
+```
+
+Em **Settings → Secrets and variables → Actions**, cadastre:
+
+- `ANDROID_KEYSTORE_BASE64`: a saída do `base64`
+- `ANDROID_KEYSTORE_PASSWORD`: senha da keystore
+- `ANDROID_KEY_ALIAS`: `forja` (ou o alias escolhido)
+- `ANDROID_KEY_PASSWORD`: senha da chave
+
+Com os quatro segredos, o workflow também compila, alinha (`zipalign`) e assina (`apksigner`) o APK de lançamento. Sem eles, esse passo é ignorado.
+
+## Limites conhecidos
+
+- O estilo e o gizmo foram testados com Three.js simulado, não em dispositivo real. Teste o APK num celular antes de distribuir.
+- Edição de vértices e faces, deformação proporcional e seleção múltipla do Criador Livre ainda não existem.
+- GLBs com esqueleto entram no Criador Livre como malha estática na pose de repouso.
