@@ -132,6 +132,7 @@ function makeEnv(file, opts = {}) {
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     navigator: {}, URL, Blob, setTimeout, clearTimeout, console, JSON, Math, Date, Function, Object, Array,
     requestAnimationFrame(f) { raf = f; return 1; },
+    cancelAnimationFrame() { raf = function () {}; },
   }));
   const html = fs.readFileSync(file, "utf8");
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);

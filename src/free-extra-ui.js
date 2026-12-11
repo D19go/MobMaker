@@ -250,7 +250,9 @@
   /* ---------- Criador Livre: escultura orgânica editável ----------
      Volumes (esfera/elipsoide, cápsula afilada, caixa arredondada) que somam ou subtraem com união suave. Cada volume tem
      uma alça no palco; mover, girar ou escalar a alça refaz a malha em tempo real (resolução menor durante o arrasto). */
-  var freeSculptSel = null /* {i, p} */, freeHandles = null, freeSculptBusy = 0, freeSculptRaf = 0;
+  var freeSculptSel = null /* {i, p} (volume) ou {c, k} (ponto de cadeia) */, freeHandles = null, freeSculptBusy = 0, freeSculptRaf = 0;
+  var freeSculptDrag = null /* estado do arrasto em curso */, freeSculptToken = 0, freeHandlesSig = "";
+  function freeIsChainSel(sel) { return !!sel && sel.c !== undefined; }
   function freeSculptInst() {
     var inst = freeSel ? FR.find(freeDoc, freeSel) : null;
     return inst && inst.source.type === "sculpt" ? inst : null;
@@ -297,12 +299,24 @@
     try { old.dispose(); } catch (e) { /* ok */ }
     freeSculptBusy = Date.now() - t0;
   }
-  function freeSculptHandleMeshes() { return freeHandles && freeHandles.visible ? freeHandles.children : []; }
+  // só as alças reais são clicáveis: linhas e "fantasmas" do espelho não entram na seleção
+  function freeSculptHandleMeshes() { return freeHandles && freeHandles.visible ? freeHandles.children.filter(function (h) { return h.userData.sculptHandle; }) : []; }
   function freeSculptHandleOf(sel) {
     var found = null;
     if (!freeHandles || !sel) return null;
-    freeHandles.children.forEach(function (h) { var d = h.userData.sculptHandle; if (d && d.i === sel.i && d.p === sel.p) found = h; });
+    freeHandles.children.forEach(function (h) {
+      var d = h.userData.sculptHandle;
+      if (!d) return;
+      if (freeIsChainSel(sel) ? (d.c === sel.c && d.k === sel.k) : (d.i === sel.i && d.p === sel.p)) found = h;
+    });
     return found;
+  }
+  function freeSculptClearHandles() {
+    if (!freeHandles) return;
+    freeHandles.children.slice().forEach(function (h) {
+      freeHandles.remove(h);
+      try { h.geometry.dispose(); h.material.dispose(); } catch (e) { /* ok */ }
+    });
   }
   function freeSculptRebuildHandles() {
     if (!freeHandles) {
@@ -312,16 +326,25 @@
       freeHandles.matrixAutoUpdate = false;
       scene.add(freeHandles);
     }
-    freeHandles.children.slice().forEach(function (h) {
-      freeHandles.remove(h);
-      try { h.geometry.dispose(); h.material.dispose(); } catch (e) { /* ok */ }
-    });
     var inst = freeSculptInst();
-    freeHandles.visible = !!(freeOn && inst && inst.visible && !inst.locked);
-    if (!inst || !freeHandles.visible) return;
-    var ext = 0.6, bl = inst.source.blobs;
+    var visible = !!(freeOn && inst && inst.visible && !inst.locked);
+    // assinatura: se nada que afeta as alças mudou, não destrói e recria tudo (antes eram até 3 reconstruções por edição)
+    var sig = visible ? JSON.stringify([inst.id, inst.source, freeSculptSel]) : "off";
+    freeHandles.visible = visible;
+    if (sig === freeHandlesSig && (freeHandles.children.length || !visible)) { freeSculptSyncMatrix(); return; }
+    freeHandlesSig = sig;
+    freeSculptClearHandles();
+    if (!inst || !visible) return;
+    var ext = 0.6, bl = inst.source.blobs, chs = inst.source.chains || [], mirror = !!inst.source.mirror;
     bl.forEach(function (b) { ext = Math.max(ext, Math.abs(b.a[0]) * 2, Math.abs(b.a[1]), Math.abs(b.a[2]) * 2); });
+    chs.forEach(function (c) { c.pts.forEach(function (q) { ext = Math.max(ext, Math.abs(q.p[0]) * 2, Math.abs(q.p[1]), Math.abs(q.p[2]) * 2); }); });
     var rad = Math.max(0.018, ext * 0.022);
+    function ghost(pos, tag) {
+      var g = new T.Mesh(new T.SphereGeometry(rad * 0.7, 8, 6), new T.MeshBasicMaterial({ color: 0x9aa4b0, depthTest: false, transparent: true, opacity: 0.35 }));
+      g.renderOrder = 38; g.position.set(-pos[0], pos[1], pos[2]);
+      g.userData.sculptGhost = tag; g.userData.placeholder = true;
+      freeHandles.add(g);
+    }
     bl.forEach(function (b, i) {
       var pts = b.t === "cap" ? ["a", "b"] : ["a"];
       pts.forEach(function (p) {
@@ -336,9 +359,51 @@
         h.userData.sculptHandle = { i: i, p: p };
         h.userData.placeholder = true;
         freeHandles.add(h);
+        if (mirror) ghost(b[p], { i: i, p: p });
+      });
+    });
+    chs.forEach(function (c, ci) {
+      // linha ligando os pontos (a "espinha" da cadeia)
+      var arr = new Float32Array(c.pts.length * 3);
+      c.pts.forEach(function (q, k) { arr[k * 3] = q.p[0]; arr[k * 3 + 1] = q.p[1]; arr[k * 3 + 2] = q.p[2]; });
+      var lg = new T.BufferGeometry();
+      lg.setAttribute("position", new T.BufferAttribute(arr, 3));
+      var ln = new T.Line(lg, new T.LineBasicMaterial({ color: c.op === "sub" ? 0xff5a5a : 0xffd27a, depthTest: false, transparent: true, opacity: 0.8 }));
+      ln.renderOrder = 39; ln.frustumCulled = false;
+      ln.userData.sculptLine = ci; ln.userData.placeholder = true;
+      freeHandles.add(ln);
+      c.pts.forEach(function (q, k) {
+        var sel = freeSculptSel && freeSculptSel.c === ci && freeSculptSel.k === k;
+        // travado = caixa roxa (âncora); livre = esfera; selecionado = ciano
+        var col = sel ? 0x4fd8ff : q.lock ? 0xb066ff : c.op === "sub" ? 0xff5a5a : 0xffb020;
+        var geo = q.lock ? new T.BoxGeometry(rad * 1.6, rad * 1.6, rad * 1.6) : new T.SphereGeometry(rad * (sel ? 1.35 : k === 0 ? 1.15 : 0.9), 10, 8);
+        var h = new T.Mesh(geo, new T.MeshBasicMaterial({ color: col, depthTest: false, transparent: true, opacity: 0.95 }));
+        h.renderOrder = 41;
+        h.position.set(q.p[0], q.p[1], q.p[2]);
+        h.userData.sculptHandle = { c: ci, k: k };
+        h.userData.placeholder = true;
+        freeHandles.add(h);
+        if (mirror) ghost(q.p, { c: ci, k: k });
       });
     });
     freeSculptSyncMatrix();
+  }
+  /* durante o arrasto de uma cadeia: reposiciona as outras alças e a linha, sem recriar nada */
+  function freeSculptUpdateHandles(src, skip) {
+    if (!freeHandles) return;
+    freeHandles.children.forEach(function (h) {
+      var d = h.userData.sculptHandle, g = h.userData.sculptGhost, ln = h.userData.sculptLine, c;
+      if (d && d.c !== undefined && h !== skip) { c = src.chains[d.c]; if (c && c.pts[d.k]) h.position.set(c.pts[d.k].p[0], c.pts[d.k].p[1], c.pts[d.k].p[2]); }
+      else if (g && g.c !== undefined) { c = src.chains[g.c]; if (c && c.pts[g.k]) h.position.set(-c.pts[g.k].p[0], c.pts[g.k].p[1], c.pts[g.k].p[2]); }
+      else if (ln !== undefined) {
+        c = src.chains[ln];
+        var attr = c && h.geometry && h.geometry.getAttribute ? h.geometry.getAttribute("position") : null;
+        if (attr && attr.array && attr.array.length === c.pts.length * 3) {
+          c.pts.forEach(function (q, k) { attr.array[k * 3] = q.p[0]; attr.array[k * 3 + 1] = q.p[1]; attr.array[k * 3 + 2] = q.p[2]; });
+          attr.needsUpdate = true;
+        }
+      }
+    });
   }
   function freeSculptSyncMatrix() {
     var inst = freeSculptInst(), obj = inst ? freeObjs[inst.id] : null;
@@ -352,11 +417,14 @@
     if (!freeReady) return;
     var inst = freeSculptInst();
     if (!inst) freeSculptSel = null;
-    else if (freeSculptSel && freeSculptSel.i >= inst.source.blobs.length) freeSculptSel = null;
+    else if (freeSculptSel) {
+      var sl = freeSculptSel;
+      if (freeIsChainSel(sl) ? !(inst.source.chains[sl.c] && inst.source.chains[sl.c].pts[sl.k]) : sl.i >= inst.source.blobs.length) freeSculptSel = null;
+    }
     freeSculptRebuildHandles();
   }
   function freeSculptSelect(sel) {
-    freeSculptSel = sel;
+    freeSculptSel = sel ? Object.assign({}, sel) : null;
     freeSculptSync();
     freeAttach();
     freeRenderSculpt();
@@ -375,14 +443,53 @@
     return FR.sculpt.updateBlob(src, d.i, patch);
   }
   function freeSculptCommit(inst, src) { return freeCommit(FR.update(freeDoc, inst.id, { sculpt: src })); }
+  /* ---- arrasto: estado próprio, com número de série; nada de fechar sobre instância/alça antigas ---- */
+  function freeSculptDragBegin() {
+    var inst = freeSculptInst();
+    if (!inst || !freeSculptSel) { freeSculptDrag = null; return; }
+    freeSculptDrag = { id: inst.id, sel: Object.assign({}, freeSculptSel), start: FR.sculpt.clean(inst.source), cur: null, src: null, token: ++freeSculptToken };
+  }
+  /* cadeia: quadro a quadro, a partir do último estado resolvido (contínuo); rotação/raio: sempre do estado inicial */
+  function freeSculptChainFromHandle(d, h) {
+    var SC = FR.sculpt, ci = d.sel.c, k = d.sel.k, q = h.quaternion, s = h.scale, next;
+    if (freeTool === "rotate" && q && isFinite(q.w)) next = SC.rotateChainPoint(d.start, ci, k, [q.x, q.y, q.z, q.w]);
+    else if (freeTool === "scale" && s) next = SC.setChainPointRadius(d.start, ci, k, d.start.chains[ci].pts[k].r * (Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.z)) / 3);
+    else {
+      next = SC.moveChainPoint(d.cur || d.start, ci, k, [h.position.x, h.position.y, h.position.z]);
+      d.cur = next;
+      var p = next.chains[ci].pts[k].p;
+      h.position.set(p[0], p[1], p[2]);   // o gizmo acompanha o ponto quando a trava/alcance o limita
+    }
+    return next;
+  }
   function freeSculptDragLive() {
-    var inst = freeSculptInst(), h = freeSculptSel ? freeSculptHandleOf(freeSculptSel) : null;
-    if (!inst || !h || freeSculptRaf) return;
+    if (!freeSculptDrag) freeSculptDragBegin();
+    var d = freeSculptDrag, inst = freeSculptInst(), h = d ? freeSculptHandleOf(d.sel) : null;
+    if (!d || !inst || !h || inst.id !== d.id) return;
+    var src;
+    if (freeIsChainSel(d.sel)) { src = freeSculptChainFromHandle(d, h); freeSculptUpdateHandles(src, h); }
+    else src = freeSculptFromHandle(inst, h);
+    d.src = src;
+    if (freeSculptRaf) return;
+    var tok = d.token;
     freeSculptRaf = requestAnimationFrame(function () {
       freeSculptRaf = 0;
+      var dd = freeSculptDrag, i2 = freeSculptInst();
+      if (!dd || dd.token !== tok || !dd.src || !i2 || i2.id !== dd.id) return;   // arrasto já terminou ou mudou: descarta
       if (freeSculptBusy > 90 && Math.random() < 0.5) return;   // malha pesada: pula quadros para manter o gizmo fluido
-      freeSculptPreview(inst, freeSculptFromHandle(inst, h));
+      freeSculptPreview(i2, dd.src);
     });
+  }
+  /* soltar: cancela qualquer prévia pendente (antes ela podia sobrescrever a malha final com uma versão velha) e confirma um comando */
+  function freeSculptDragEnd() {
+    var d = freeSculptDrag;
+    freeSculptDrag = null;
+    freeSculptToken++;
+    if (freeSculptRaf) { (typeof cancelAnimationFrame === "function" && cancelAnimationFrame(freeSculptRaf)); freeSculptRaf = 0; }
+    var inst = freeSculptInst();
+    if (!d || !inst || inst.id !== d.id) return false;
+    if (d.src) freeSculptCommit(inst, d.src);
+    return true;
   }
 
   function freeNumField(label, value, step, min, max, onChange) {
@@ -429,10 +536,14 @@
     chip("+ Cápsula", "Membro afilado entre dois pontos: braço, perna, pescoço, chifre", function () { var p = at(); addAndSelect(SC.addBlob(src, { t: "cap", a: p, b: [p[0] + 0.3, p[1] - 0.2, p[2]], ra: 0.08, rb: 0.05 })); });
     chip("+ Caixa", "Caixa de cantos arredondados: placa, mandíbula, pedra", function () { var p = at(); addAndSelect(SC.addBlob(src, { t: "box", a: p, r: [0.12, 0.08, 0.1], rd: 0.04 })); });
     chip("− Buraco", "Subtrai uma esfera: boca, olho fundo, cavidade", function () { var p = at(); addAndSelect(SC.addBlob(src, { t: "sph", op: "sub", a: p, r: [0.08, 0.08, 0.08], k: 0.03 })); });
-    chip("+ Tentáculo", "Cadeia de cápsulas que afina e curva", function () { var p = at(), n0 = src.blobs.length; var nx = SC.addChain(src, p, [0.3, -1, 0.2], 0.9, 0.1, 0.015, 5, 50); if (nx.blobs.length > n0) { freeSculptSel = { i: n0, p: "a" }; commit(nx); } else toast("Limite de " + SC.LIMITS.blobs + " volumes."); });
-    chip("+ Chifre", "Cadeia curta e pontuda apontando para cima", function () { var p = at(), n0 = src.blobs.length; var nx = SC.addChain(src, p, [0.1, 1, 0.1], 0.35, 0.05, 0.005, 3, 35); if (nx.blobs.length > n0) { freeSculptSel = { i: n0, p: "a" }; commit(nx); } else toast("Limite de " + SC.LIMITS.blobs + " volumes."); });
+    function addCh(dir, len, r0, r1, segs, bend) {
+      var p = at(), n0 = src.chains.length, nx = SC.addChainCurve(src, p, dir, len, r0, r1, segs, bend);
+      if (nx.chains.length > n0) { freeSculptSel = { c: n0, k: nx.chains[n0].pts.length - 1 }; commit(nx); } else toast("Limite de " + SC.LIMITS.chains + " cadeias.");
+    }
+    chip("+ Tentáculo", "Cadeia articulada: mover um ponto arrasta os vizinhos; trave pontos para fixá-los", function () { addCh([0.3, -1, 0.2], 0.9, 0.1, 0.015, 5, 50); });
+    chip("+ Chifre", "Cadeia curta e pontuda apontando para cima", function () { addCh([0.1, 1, 0.1], 0.35, 0.05, 0.005, 3, 35); });
     add.appendChild(chips);
-    add.appendChild(freeEl("p", "hint", src.blobs.length + " de " + SC.LIMITS.blobs + " volumes. Toque numa alça laranja (soma) ou vermelha (subtrai) no palco para editar aquele volume."));
+    add.appendChild(freeEl("p", "hint", src.blobs.length + " de " + SC.LIMITS.blobs + " volumes · " + src.chains.length + " de " + SC.LIMITS.chains + " cadeias. Toque numa alça laranja (soma) ou vermelha (subtrai) no palco para editar aquele volume. Cadeias: alça esfera = ponto livre (segue o arrasto); caixa roxa = ponto travado (âncora fixa)."));
     box.appendChild(add);
     // ---- lista
     var list = freeEl("div", "group"); list.appendChild(freeEl("h2", "", "Volumes"));
@@ -446,8 +557,18 @@
       btn.addEventListener("click", function () { freeSculptSelect({ i: i, p: "a" }); });
       li.appendChild(btn); ul.appendChild(li);
     });
+    src.chains.forEach(function (c, ci) {
+      var li = document.createElement("li"), btn = freeEl("button", "slot");
+      btn.type = "button";
+      btn.setAttribute("aria-pressed", String(!!(freeSculptSel && freeSculptSel.c === ci)));
+      btn.appendChild(freeEl("strong", "", "Cadeia " + (ci + 1) + " · " + c.pts.length + " pontos"));
+      btn.appendChild(freeEl("span", "", (c.op === "sub" ? "subtrai" : "soma") + " · " + c.pts.filter(function (q) { return q.lock; }).length + " travado(s)" + (c.free ? " · esticar" : "")));
+      btn.addEventListener("click", function () { freeSculptSelect({ c: ci, k: freeSculptSel && freeSculptSel.c === ci ? freeSculptSel.k : 0 }); });
+      li.appendChild(btn); ul.appendChild(li);
+    });
     list.appendChild(ul);
     box.appendChild(list);
+    if (freeIsChainSel(freeSculptSel) && src.chains[freeSculptSel.c]) { freeRenderChain(box, inst, src, commit); return; }
     // ---- volume selecionado
     var sel = freeSculptSel && src.blobs[freeSculptSel.i] ? freeSculptSel.i : -1;
     if (sel >= 0) {
@@ -496,6 +617,55 @@
       g2.appendChild(act);
       box.appendChild(g2);
     }
+  }
+  /* painel da cadeia selecionada: pontos, trava, raio, inserir/remover */
+  function freeRenderChain(box, inst, src, commit) {
+    var SC = FR.sculpt, ci = freeSculptSel.c, c = src.chains[ci], k = Math.min(freeSculptSel.k, c.pts.length - 1), q = c.pts[k], lock = inst.locked;
+    var g = freeEl("div", "group");
+    g.appendChild(freeEl("h2", "", "Cadeia " + (ci + 1)));
+    var r0 = freeEl("div", "fnum");
+    var ow = freeEl("label", "", "Operação"), os = document.createElement("select");
+    Object.keys(SC.OPS).forEach(function (o) { var op = freeEl("option", "", SC.OPS[o]); op.value = o; os.appendChild(op); });
+    os.value = c.op; os.disabled = lock; os.addEventListener("change", function () { commit(SC.updateChain(src, ci, { op: os.value })); });
+    ow.appendChild(os); r0.appendChild(ow);
+    r0.appendChild(freeNumField("Suavidade", c.k, 0.01, 0, SC.LIMITS.kMax, function (v) { commit(SC.updateChain(src, ci, { k: v })); }));
+    g.appendChild(r0);
+    var fl = freeEl("label", ""), fc = document.createElement("input");
+    fc.type = "checkbox"; fc.checked = !!c.free; fc.disabled = lock; fc.className = "f-chain-free";
+    fc.addEventListener("change", function () { commit(SC.updateChain(src, ci, { free: fc.checked })); });
+    fl.appendChild(fc); fl.appendChild(freeEl("span", "", " Esticar (mexe só no ponto, sem arrastar os vizinhos)"));
+    g.appendChild(fl);
+    var pr = freeEl("div", "chips");
+    c.pts.forEach(function (pt, i) {
+      var b = freeEl("button", "chip", (pt.lock ? "🔒 " : "") + (i + 1)); b.type = "button";
+      b.setAttribute("aria-pressed", String(i === k));
+      b.title = i === 0 ? "Base" : i === c.pts.length - 1 ? "Ponta" : "Ponto " + (i + 1);
+      b.addEventListener("click", function () { freeSculptSelect({ c: ci, k: i }); });
+      pr.appendChild(b);
+    });
+    g.appendChild(pr);
+    g.appendChild(freeEl("span", "hint", "Ponto " + (k + 1) + (k === 0 ? " (base)" : k === c.pts.length - 1 ? " (ponta)" : "") + (q.lock ? " · travado: fica fixo como âncora" : " · livre: segue o arrasto dos vizinhos")));
+    var r1 = freeEl("div", "fnum");
+    ["X", "Y", "Z"].forEach(function (ax, ix) {
+      r1.appendChild(freeNumField(ax, q.p[ix], 0.01, undefined, undefined, function (v) { var t = q.p.slice(); t[ix] = v; commit(SC.moveChainPoint(src, ci, k, t)); }));
+    });
+    g.appendChild(r1);
+    var r2 = freeEl("div", "fnum");
+    r2.appendChild(freeNumField("Raio", q.r, 0.005, SC.LIMITS.radMin, SC.LIMITS.radMax, function (v) { commit(SC.setChainPointRadius(src, ci, k, v)); }));
+    g.appendChild(r2);
+    var act = freeEl("div", "actions");
+    [[q.lock ? "Destravar ponto (L)" : "Travar ponto (L)", function () { commit(SC.setChainLock(src, ci, k, !q.lock)); }],
+     ["Destravar todos", function () { var n = src; c.pts.forEach(function (pt, i) { if (pt.lock) n = SC.setChainLock(n, ci, i, false); }); commit(n); }],
+     ["Inserir ponto depois", function () { if (k >= c.pts.length - 1) { toast("Selecione um ponto que não seja a ponta."); return; } if (c.pts.length >= SC.LIMITS.chainPtsMax) { toast("Máximo de " + SC.LIMITS.chainPtsMax + " pontos."); return; } commit(SC.insertChainPoint(src, ci, k)); }],
+     ["Remover ponto", function () { if (c.pts.length <= SC.LIMITS.chainPtsMin) { toast("A cadeia precisa de pelo menos " + SC.LIMITS.chainPtsMin + " pontos."); return; } freeSculptSel = { c: ci, k: Math.max(0, k - 1) }; commit(SC.removeChainPoint(src, ci, k)); }],
+     ["Excluir cadeia", function () { freeSculptSel = null; commit(SC.removeChain(src, ci)); }],
+     ["Mover a peça inteira", function () { freeSculptSelect(null); }]].forEach(function (a) {
+      var bt = freeEl("button", "btn", a[0]); bt.type = "button"; bt.disabled = lock && a[0] !== "Mover a peça inteira";
+      bt.addEventListener("click", a[1]); act.appendChild(bt);
+    });
+    g.appendChild(act);
+    g.appendChild(freeEl("p", "hint", "Mover (W): o ponto arrasta os vizinhos em cadeia, mantendo as distâncias. Girar (E): o trecho depois do ponto gira junto, como uma articulação. Escalar (R): muda o raio do ponto. Travar (L) deixa o ponto como âncora até destravar."));
+    box.appendChild(g);
   }
   function freeBindSculpt() {
     var SC = FR.sculpt;

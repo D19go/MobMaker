@@ -137,19 +137,22 @@ test("escultura: criar a partir de um modelo gera uma malha lisa, uma alça por 
   const inst = newSculpt(a);
   assert.ok(inst);
   assert.strictEqual(inst.source.type, "sculpt");
-  assert.ok(inst.source.blobs.length > 15 && inst.source.mirror);
+  assert.ok(inst.source.blobs.length > 8 && inst.source.chains.length === 1 && inst.source.mirror);
   assert.ok(inst.transform.position[1] > 0.5, "em pé no chão");
   const grp = a.freeRoot().children[0];
   assert.strictEqual(grp.children.length, 1);
   assert.strictEqual(grp.children[0].geometry.kind, "BufferGeometry");
   assert.strictEqual(a.env.get("ftab-escultura").hidden, false);
   const h = handlesGroup(a);
-  const expected = inst.source.blobs.reduce((n, b) => n + (b.t === "cap" ? 2 : 1), 0);
-  assert.strictEqual(h.children.length, expected);
+  const pickable = h.children.filter((c) => c.userData.sculptHandle);
+  const expected = inst.source.blobs.reduce((n, b) => n + (b.t === "cap" ? 2 : 1), 0) + inst.source.chains.reduce((n, c) => n + c.pts.length, 0);
+  assert.strictEqual(pickable.length, expected);
+  assert.strictEqual(h.children.filter((c) => c.userData.sculptLine !== undefined).length, inst.source.chains.length, "uma linha por cadeia");
+  assert.ok(h.children.filter((c) => c.userData.sculptGhost).length === expected, "com espelho: um fantasma por alça, não clicável");
   assert.strictEqual(h.visible, true);
   assert.ok(h.userData.placeholder, "alças ficam fora do GLB");
   assert.strictEqual(a.freeRoot().children.length, 1, "alças não são peças da criatura");
-  assert.strictEqual(findAll(a.env.get("f-blob-list"), (e) => e.className === "slot").length, inst.source.blobs.length);
+  assert.strictEqual(findAll(a.env.get("f-blob-list"), (e) => e.className === "slot").length, inst.source.blobs.length + inst.source.chains.length);
 });
 
 test("escultura: tocar numa alça seleciona o volume e põe o gizmo nela; arrastar vira um único comando desfazível", () => {
@@ -201,16 +204,17 @@ test("escultura: adicionar volume seleciona o novo, excluir pela tecla Delete re
   press(a, "f-sculpt-edit", "+ Cápsula");
   let src = a.doc().instances[0].source;
   assert.strictEqual(src.blobs.length, 2); assert.strictEqual(src.blobs[1].t, "cap");
-  assert.strictEqual(handlesGroup(a).children.length, 3, "esfera + duas pontas da cápsula");
+  assert.strictEqual(handlesGroup(a).children.filter((c) => c.userData.sculptHandle).length, 3, "esfera + duas pontas da cápsula");
   assert.strictEqual(a.tc().object.userData.sculptHandle.i, 1, "o volume novo já vem selecionado");
   press(a, "f-sculpt-edit", "− Buraco");
   assert.strictEqual(a.doc().instances[0].source.blobs[2].op, "sub");
   press(a, "f-sculpt-edit", "+ Tentáculo");
-  assert.ok(a.doc().instances[0].source.blobs.length >= 8);
-  const n = a.doc().instances[0].source.blobs.length;
+  assert.strictEqual(a.doc().instances[0].source.chains.length, 1, "tentáculo = uma cadeia articulada");
+  const n = a.doc().instances[0].source.chains[0].pts.length;
+  assert.ok(n >= 5);
   a.key("Delete");
   assert.strictEqual(a.doc().instances.length, 1, "a peça continua");
-  assert.ok(a.doc().instances[0].source.blobs.length < n || a.doc().instances[0].source.blobs.length === n - 0);
+  assert.strictEqual(a.doc().instances[0].source.chains[0].pts.length, n - 1, "Delete remove o ponto selecionado");
   for (let i = 0; i < 70; i++) press(a, "f-sculpt-edit", "+ Esfera");
   assert.ok(a.doc().instances[0].source.blobs.length <= 64);
   assert.ok(/Limite de 64/.test(a.env.get("toast").textContent));
@@ -275,4 +279,57 @@ test("escultura: peça bloqueada ou oculta não mostra alças; excluir a peça r
   a.click("f-del");
   assert.strictEqual(handlesGroup(a).children.length, 0);
   assert.ok(inst);
+});
+
+// ---- cadeias articuladas na interface ----
+const pickChainHandle = (a, k) => {
+  const h = handlesGroup(a).children.find((c) => c.userData.sculptHandle && c.userData.sculptHandle.c === 0 && c.userData.sculptHandle.k === k);
+  a.env.stats.pickHits = () => [{ object: h }];
+  a.pointer(10, 10);
+  return a.tc().object;
+};
+const meshesOf = (a) => { const o = []; walk(a.freeRoot(), (e) => { if (e.geometry && e.geometry.kind === "BufferGeometry" && e.name && /_malha$/.test(e.name)) o.push(e); }); return o; };
+
+test("cadeia: arrastar um ponto move os vizinhos, um só comando, sem malha duplicada nem prévia obsoleta", () => {
+  const a = enterFree(boot());
+  newSculpt(a, "Esfera (começar do zero)");
+  press(a, "f-sculpt-edit", "+ Tentáculo");
+  const before = a.doc().instances[0].source.chains[0].pts.map((p) => p.p);
+  const lens0 = FR.sculpt.restLengths(a.doc().instances[0].source.chains[0].pts);
+  a.tc().fire("dragging-changed", { value: true });
+  const h = a.tc().object;
+  assert.strictEqual(h.userData.sculptHandle.c, 0);
+  for (let s = 1; s <= 8; s++) { h.position.x += 0.05; h.position.y += 0.03; a.tc().fire("objectChange", {}); }
+  assert.strictEqual(meshesOf(a).length, 1, "uma única malha durante o arrasto");
+  const hn = handlesGroup(a).children.length;
+  a.tc().fire("dragging-changed", { value: false });
+  a.env.frames(3);   // um quadro pendente não pode sobrescrever a malha final
+  assert.strictEqual(meshesOf(a).length, 1, "uma única malha depois de soltar");
+  assert.strictEqual(handlesGroup(a).children.length, hn, "alças estáveis");
+  const after = a.doc().instances[0].source.chains[0];
+  const lens1 = FR.sculpt.restLengths(after.pts);
+  lens0.forEach((l, i) => assert.ok(Math.abs(l - lens1[i]) < 1e-3, "comprimento " + i));
+  assert.ok(after.pts[0].p.some((v, i) => Math.abs(v - before[0][i]) > 1e-3), "a base seguiu");
+  a.key("z", { ctrlKey: true });
+  assert.deepStrictEqual(a.doc().instances[0].source.chains[0].pts.map((p) => p.p), before, "um Ctrl+Z desfaz o arrasto inteiro");
+});
+
+test("cadeia: tecla L trava (âncora fixa no arrasto) e destrava sem pulo", async () => {
+  const a = enterFree(boot());
+  newSculpt(a, "Esfera (começar do zero)");
+  press(a, "f-sculpt-edit", "+ Tentáculo");
+  pickChainHandle(a, 2);
+  const p2 = a.doc().instances[0].source.chains[0].pts[2].p.slice();
+  a.key("l");
+  assert.strictEqual(a.doc().instances[0].source.chains[0].pts[2].lock, true);
+  assert.deepStrictEqual(a.doc().instances[0].source.chains[0].pts[2].p, p2);
+  const h = pickChainHandle(a, 5);
+  a.tc().fire("dragging-changed", { value: true });
+  h.position.x += 0.4; a.tc().fire("objectChange", {});
+  a.tc().fire("dragging-changed", { value: false });
+  assert.deepStrictEqual(a.doc().instances[0].source.chains[0].pts[2].p, p2, "âncora não se moveu");
+  await require("./free-helpers").tick();   // o gizmo libera a seleção no quadro seguinte ao soltar
+  pickChainHandle(a, 2); a.key("l");
+  assert.strictEqual(a.doc().instances[0].source.chains[0].pts[2].lock, false);
+  assert.deepStrictEqual(a.doc().instances[0].source.chains[0].pts[2].p, p2, "sem pulo ao destravar");
 });

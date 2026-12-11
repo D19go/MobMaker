@@ -201,7 +201,7 @@
     freeSnapApply();
     freeTC.addEventListener("dragging-changed", function (ev) {
       if (controls) controls.enabled = !ev.value;
-      if (ev.value) freeGizmoBusy = true;
+      if (ev.value) { freeGizmoBusy = true; freeSculptDragBegin(); }
       else { freeDragEnd(); setTimeout(function () { freeGizmoBusy = false; }, 0); }
     });
     freeTC.addEventListener("objectChange", function () { if (freeSculptSel) freeSculptDragLive(); });
@@ -236,7 +236,9 @@
     var obj = freeSel ? freeObjs[freeSel] : null;
     if (!obj) return;
     var sInst = freeSculptInst(), sHandle = sInst && freeSculptSel ? freeSculptHandleOf(freeSculptSel) : null;
-    if (sHandle && freeTC && freeTC.object === sHandle) { freeSculptCommit(sInst, freeSculptFromHandle(sInst, sHandle)); return; }
+    if (freeSculptDrag) { freeSculptDragEnd(); return; }
+    if (sHandle && freeTC && freeTC.object === sHandle && !freeIsChainSel(freeSculptSel)) { freeSculptCommit(sInst, freeSculptFromHandle(sInst, sHandle)); return; }
+    if (sHandle && freeTC && freeTC.object === sHandle) return;
     var g = obj.group;
     freeCommit(FR.update(freeDoc, freeSel, { transform: {
       position: [g.position.x, g.position.y, g.position.z],
@@ -658,9 +660,11 @@
     else if (k === "delete" || k === "backspace") {
       stop();
       var si = freeSculptInst();
-      if (si && freeSculptSel && si.source.blobs.length > 1) { var nx = FR.sculpt.removeBlob(si.source, freeSculptSel.i); freeSculptSel = null; freeSculptCommit(si, nx); }
+      if (si && freeIsChainSel(freeSculptSel)) { var cs = freeSculptSel, ch = si.source.chains[cs.c]; freeSculptSel = null; freeSculptCommit(si, ch && ch.pts.length > 2 ? FR.sculpt.removeChainPoint(si.source, cs.c, cs.k) : FR.sculpt.removeChain(si.source, cs.c)); }
+      else if (si && freeSculptSel && (si.source.blobs.length > 1 || si.source.chains.length)) { var nx = FR.sculpt.removeBlob(si.source, freeSculptSel.i); freeSculptSel = null; freeSculptCommit(si, nx); }
       else freeDelete();
     }
+    else if (k === "l") { var sl = freeSculptInst(); if (sl && !sl.locked && freeIsChainSel(freeSculptSel)) { var pc = sl.source.chains[freeSculptSel.c]; freeSculptCommit(sl, FR.sculpt.setChainLock(sl.source, freeSculptSel.c, freeSculptSel.k, !(pc && pc.pts[freeSculptSel.k].lock))); } }
     else if (k === "escape") { if (freeSculptSel) freeSculptSelect(null); else freeSelect(null); }
   }
 
