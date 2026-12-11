@@ -2,12 +2,14 @@
   "name": "mobmaker",
   "version": "1.0.0",
   "private": true,
-  "description": "Forja de Personagens: editor 3D de personagens e criaturas (Three.js) empacotado como app Android com Capacitor.",
+  "description": "Forja de Personagens: editor 3D de personagens e criaturas (Three.js) empacotado como app Android (Capacitor) e Windows (Electron).",
   "scripts": {
     "build:html": "bash scripts/build-html.sh",
     "pretest": "bash scripts/build-html.sh",
     "test": "node --test test/*.test.js",
-    "prepare:web": "node scripts/prepare-web.js"
+    "prepare:web": "node scripts/prepare-web.js",
+    "desktop": "electron .",
+    "dist:win": "electron-builder --win --publish never"
   },
   "devDependencies": {
     "@capacitor/android": "^6.2.0",
@@ -15,7 +17,50 @@
     "@capacitor/core": "^6.2.0",
     "@capacitor/filesystem": "^6.0.0",
     "@capacitor/share": "^6.0.0",
-    "three": "0.128.0"
+    "three": "0.128.0",
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
   },
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "main": "electron/main.js",
+  "author": "Diogo da Silva Costa",
+  "build": {
+    "appId": "com.forjadepersonagens.desktop",
+    "productName": "Forja de Personagens",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "electron/**",
+      "www/**",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Forja-de-Personagens-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Forja-de-Personagens-Portatil.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "artifactName": "Forja-de-Personagens-Instalador.exe"
+    }
+  }
 }

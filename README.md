@@ -9,6 +9,10 @@ Dois modos no mesmo editor:
   - **Catálogo**: todas as opções do criador de personagem (cabeças, troncos, braços, pernas, mãos, pés, cabelo, roupas, armaduras, asas, caudas, armas…) viram peças soltas; as bases (Humano, Lupino, Orc…) entram como grupos de peças independentes.
   - **Escultura orgânica**: volumes (elipsoide, cápsula afilada, caixa arredondada) que somam ou subtraem com união suave, espelho em X, ruído e alças no palco. A malha é refeita ao editar (surface nets sobre campo de distância, normais suaves).
 
+## Windows (.exe)
+
+O workflow `Windows EXE` gera dois arquivos com Electron: `Forja-de-Personagens-Portatil.exe` (abre direto, sem instalar) e `Forja-de-Personagens-Instalador.exe`. Baixe em Actions → última execução → Artifacts → `Forja-de-Personagens-Windows` (vem em .zip), ou na página de Releases ao criar uma tag `v*`. Os executáveis não são assinados, então o Windows SmartScreen pode avisar na primeira abertura (Mais informações → Executar assim mesmo). Para rodar localmente: `npm install`, `npm run build:html`, `npm run prepare:web`, `npm run desktop`.
+
 ## Baixar o APK
 
 1. Aba **Actions** → execução mais recente de **Android APK** que esteja verde.
