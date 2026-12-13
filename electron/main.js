@@ -1,12 +1,14 @@
 /* Casca desktop (Windows) da Forja de Personagens: abre o HTML local do app numa janela do Electron. */
 "use strict";
-const { app, BrowserWindow, Menu, shell } = require("electron");
+const { app, BrowserWindow, Menu, shell, dialog, ipcMain } = require("electron");
 const path = require("path");
+const fs = require("fs");
+const { saveFile } = require("./save");
 
 function createWindow() {
   const win = new BrowserWindow({
     width: 1360, height: 860, minWidth: 760, minHeight: 520, backgroundColor: "#1b1d22", title: "Forja de Personagens",
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
+    webPreferences: { preload: path.join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false }
   });
   Menu.setApplicationMenu(null);
   win.loadFile(path.join(__dirname, "..", "www", "index.html"));
@@ -23,6 +25,7 @@ const lock = app.requestSingleInstanceLock();
 if (!lock) app.quit();
 else {
   app.on("second-instance", () => { const w = BrowserWindow.getAllWindows()[0]; if (w) { if (w.isMinimized()) w.restore(); w.focus(); } });
+  ipcMain.handle("forja:save", (e, req) => saveFile({ dialog, fs, win: BrowserWindow.fromWebContents(e.sender), defaultDir: app.getPath("downloads") }, req));
   app.whenReady().then(createWindow);
   app.on("window-all-closed", () => app.quit());
 }

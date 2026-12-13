@@ -28,8 +28,8 @@ const extra = (stats) => ({
 const HEAD = new Uint8Array([0x67, 0x6c, 0x54, 0x46, 1, 0, 0, 0]).buffer; // "glTF"
 const tick = () => new Promise((r) => setTimeout(r, 5));
 
-function boot(store) {
-  const env = makeEnv(FILE, { extra, store });
+function boot(store, opts) {
+  const env = makeEnv(FILE, Object.assign({ extra, store }, opts));
   env.frames(2);
   const scene = () => env.stats.lastScene;
   const api = {

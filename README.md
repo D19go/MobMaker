@@ -8,6 +8,15 @@ Dois modos no mesmo editor:
 - **Criador Livre**: monta monstros com quantas peças quiser (cabeças, braços, tentáculos, asas, olhos, formas básicas e GLBs próprios), sem regras de anatomia. Mover, girar e escalar com gizmo ou campos numéricos, hierarquia opcional, duplicar, espelhar, agrupar, desfazer e refazer, projetos salvos e exportação em GLB, PNG e JSON.
   - **Catálogo**: todas as opções do criador de personagem (cabeças, troncos, braços, pernas, mãos, pés, cabelo, roupas, armaduras, asas, caudas, armas…) viram peças soltas; as bases (Humano, Lupino, Orc…) entram como grupos de peças independentes.
   - **Escultura orgânica**: volumes (elipsoide, cápsula afilada, caixa arredondada) que somam ou subtraem com união suave, espelho em X, ruído e alças no palco. A malha é refeita ao editar (surface nets sobre campo de distância, normais suaves).
+  - **Malha editável para qualquer peça**: formas básicas, peças prontas, opções do catálogo e GLBs próprios podem ser convertidos em escultura (botão em Propriedades e na aba Escultura, ou a opção "Adicionar já como malha editável" em Peças e Catálogo). A peça vira um volume de distâncias (`vol`) dentro do mesmo motor de escultura, então soma, subtração, espelho, escala, tentáculos e ruído valem para ela. Só a instância escolhida muda; o item da biblioteca e as outras cópias continuam originais, e Desfazer devolve a peça. Limites: resolução finita (cantos muito vivos ficam levemente arredondados, superfície cerca de 1% maior) e as cores de partes diferentes viram uma só (a dominante).
+  - **Aba Visual**: estilo Moderno/PS2 e resolução interna do PS2 também dentro do Criador Livre (mesma configuração do modo Personagem; só muda a aparência, não a geometria do projeto).
+
+### Configurações, importação e exportação
+
+- **Configurações** (botão no topo): rotação de tela no Android (automática, sempre retrato ou sempre paisagem, sempre nos dois sentidos), tamanho da fonte de 80% a 180% (APK e .exe; o texto quebra em palavras inteiras e botões, abas e painéis crescem com ele) e o que fazer ao exportar (perguntar, compartilhar ou baixar). Tudo fica salvo no aparelho.
+- **Importar**: o tipo é reconhecido pelo conteúdo. Aceita `.glb` (corpo com esqueleto no modo Personagem; peça no Criador Livre), JSON de personagem, JSON de criatura (`.criatura.json`) e JSON de clipe de animação. Um arquivo de outro modo troca o modo sozinho. PNG, `.gltf` em texto e `.zip` não são lidos e a mensagem diz isso.
+- **Exportar**: todo botão de exportação (PNG, GLB, JSON, vídeo) pode **Compartilhar** (folha do Android) ou **Baixar no dispositivo** com seletor de pasta e nome: no Android pelo seletor de documentos do sistema (SAF, via plugin `ForjaNative`), no Windows pela caixa Salvar como do Electron, no navegador por `showSaveFilePicker` quando existe.
+- **Editar** (antes "Dimensionar"): escolha qualquer parte que existe no personagem e ajuste tamanho (proporcional e por eixo), comprimento, rotação X/Y/Z em torno da articulação e cor, só naquela parte. O crescimento parte da articulação com o corpo, sem deslocar a peça.
 
 ## Windows (.exe)
 
@@ -26,9 +35,11 @@ No app instalado, o Three.js vai dentro do APK (funciona sem internet). As fonte
 ## Como o projeto é organizado
 
 ```
-src/                 código-fonte: free.js (núcleo do Criador Livre), sculpt.js (escultura orgânica), free-ui.js, free-extra-ui.js (catálogo e escultura), keys.js, rig.js e o HTML base 2.0
-build/               patches em Python aplicados em cadeia: PS2 → animação → corpo GLB → Criador Livre
-scripts/             build-html.sh, prepare-web.js (pasta www do APK) e native-shim.js (ponte Android)
+src/                 código-fonte: free.js (núcleo do Criador Livre), sculpt.js (escultura orgânica e malha convertida), free-ui.js, free-extra-ui.js (catálogo e escultura), settings*.js (configurações), import-ui.js (importação unificada), keys.js, rig.js e o HTML base 2.0
+build/               patches em Python aplicados em cadeia: PS2 → animação → corpo GLB → Criador Livre → configurações → importação
+android-native/      plugin Capacitor ForjaNative (rotação e salvar com SAF) e MainActivity, copiados pelo CI
+electron/            app do Windows: main.js, preload.js e save.js (caixa Salvar como)
+scripts/             build-html.sh, prepare-web.js (pasta www do APK), native-shim.js (ponte Android) e android-patch.sh
 test/                testes (node --test) com Three.js e DOM simulados
 .github/workflows/   CI/CD do APK
 ```
@@ -77,5 +88,6 @@ Com os quatro segredos, o workflow também compila, alinha (`zipalign`) e assina
 ## Limites conhecidos
 
 - O estilo e o gizmo foram testados com Three.js simulado, não em dispositivo real. Teste o APK num celular antes de distribuir.
-- Edição de vértices e faces, deformação proporcional e seleção múltipla do Criador Livre ainda não existem.
+- Não há edição de vértice a vértice: a malha editável é um volume de distâncias (resolução limitada) que se esculpe com os volumes da escultura, não uma malha de triângulos original. Pinceladas de inflar/alisar na superfície e seleção múltipla ainda não existem.
+- Rotação da tela, seletor de pasta do Android (SAF) e a caixa Salvar como do Windows foram escritos e testados com simulações; só o CI compila o plugin Java, e a verificação real é num aparelho e num Windows.
 - GLBs com esqueleto entram no Criador Livre como malha estática na pose de repouso.

@@ -219,6 +219,11 @@
       next.source = { type: "primitive", prim: cur.source.prim, params: cleanParams(cur.source.prim, merged) };
     }
     if (patch.sculpt && cur.source.type === "sculpt" && SC) next.source = SC.clean(patch.sculpt);
+    // peça pronta (forma básica, catálogo, arquivo GLB) -> malha editável. Só esta instância muda: a biblioteca e as outras cópias não.
+    if (patch.toSculpt && SC && cur.source.type !== "sculpt" && cur.source.type !== "group" && patch.toSculpt.src) {
+      next.source = SC.clean(patch.toSculpt.src);
+      if (patch.color === undefined && !cur.color && HEX.test(patch.toSculpt.color || "")) next.color = patch.toSculpt.color.toLowerCase();
+    }
     if (JSON.stringify(next) === JSON.stringify(cur)) return { doc: doc, changes: [] };
     var ch = [{ id: id, before: clone(cur), after: next, index: indexOf(doc, id) }];
     return { doc: withChanges(doc, ch), changes: ch };

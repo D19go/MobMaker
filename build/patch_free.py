@@ -84,7 +84,8 @@ rep('''  </section>
         <div class="row field"><label for="f-filter">Categoria</label><select id="f-filter"></select></div>
         <div class="chips" id="f-presets"></div>
         <p class="hint" id="f-presets-empty" hidden>Nenhuma peça com esse filtro.</p>
-        <p class="hint">Cada toque cria uma peça nova e independente, em qualquer quantidade. A categoria só organiza a lista: não limita nem prende nada ao corpo.</p></div>
+        <label class="check"><input type="checkbox" id="f-auto-sculpt-p"> Adicionar já como malha editável</label>
+        <p class="hint">Cada toque cria uma peça nova e independente, em qualquer quantidade. A categoria só organiza a lista: não limita nem prende nada ao corpo. Com a opção acima, a peça entra convertida na escultura (aba Escultura) e pode ser deformada, somada e subtraída. O item original da lista não muda.</p></div>
       <div class="group"><h2>Formas básicas</h2><div class="chips" id="f-prims"></div>
         <p class="hint">Caixa, esfera, cilindro, cone, prisma, anel, plano e tentáculo/chifre/cauda com curvatura. Os números da forma ficam editáveis em Propriedades.</p></div>
       <div class="group"><h2>Minhas peças (GLB)</h2>
@@ -104,6 +105,7 @@ rep('''  </section>
         <p class="hint" id="f-catalog-count"></p>
         <div id="f-catalog"></div>
         <p class="hint" id="f-catalog-empty" hidden>Nenhuma opção com esse filtro.</p>
+        <label class="check"><input type="checkbox" id="f-auto-sculpt-c"> Adicionar já como malha editável</label>
         <p class="hint">Cada toque cria a peça no lugar que ela ocupa no corpo. Pares (braços, pernas, mãos…) saem como duas peças separadas dentro de um grupo. Sem limite de repetição: use a mesma opção quantas vezes quiser.</p></div>
     </div>
 
@@ -111,7 +113,8 @@ rep('''  </section>
       <div class="group"><h2>Escultura orgânica</h2>
         <p class="hint">Modele uma forma contínua somando e subtraindo volumes (esferas, cápsulas, caixas arredondadas). Cada volume continua editável: mova, gire e escale pelas alças no palco, ou digite os números.</p>
         <div class="chips" id="f-sculpt-templates"></div></div>
-      <p class="hint" id="f-sculpt-none">Selecione uma escultura no palco ou crie uma acima.</p>
+      <div id="f-sculpt-convert" class="stack" hidden></div>
+      <p class="hint" id="f-sculpt-none">Selecione uma escultura no palco ou crie uma acima. Qualquer peça pronta (formas básicas, catálogo, arquivos GLB) pode ser convertida em malha editável: selecione-a no palco.</p>
       <div id="f-sculpt-edit" class="stack" hidden></div>
     </div>
 
@@ -139,6 +142,7 @@ rep('''  </section>
           <label><input type="checkbox" id="f-double"> Dois lados (membranas, folhas)</label></div>
         <div class="group" id="f-params-box"><h2>Forma</h2><div id="f-params" class="stack"></div></div>
         <div class="actions">
+          <button class="btn" id="f-edit-mesh" type="button">Editar malha</button>
           <button class="btn" id="f-dup" type="button">Duplicar</button>
           <button class="btn" id="f-mirror" type="button" title="Cópia refletida no plano X=0 do pai">Espelhar em X</button>
           <button class="btn" id="f-group" type="button">Agrupar</button>
@@ -148,6 +152,15 @@ rep('''  </section>
           <button class="btn" id="f-del" type="button">Excluir</button>
         </div>
       </div>
+    </div>
+
+    <div role="tabpanel" id="ftab-visual" aria-labelledby="ft-visual" hidden>
+      <div class="group"><h2>Estilo gráfico</h2><div class="chips" id="f-styles"></div>
+        <p class="hint">Vale para todas as peças da criatura, inclusive as de arquivo GLB e as esculpidas. Moderno: iluminação realista e materiais com brilho. PS2: resolução interna baixa ampliada sem suavização, materiais simples, menos polígonos e sombras definidas. Só a aparência muda: a forma das peças continua a mesma no projeto.</p></div>
+      <div class="group" id="f-ps2-opts"><h2>Ajustes do PS2</h2>
+        <div class="row"><label for="f-ps2-scale">Resolução interna</label><output id="o-f-ps2"></output>
+          <input type="range" id="f-ps2-scale" min="0.3" max="0.85" step="0.05" value="0.5"></div>
+        <p class="hint">Quanto menor, mais pixelado. Vale só para a tela do editor: o PNG sai ampliado sem suavização, e o GLB leva a geometria reduzida e os materiais simples, mas não a resolução. O ajuste é o mesmo do modo Personagem.</p></div>
     </div>
 
     <div role="tabpanel" id="ftab-proj" aria-labelledby="ft-proj" hidden>
@@ -186,6 +199,10 @@ rep("      if (kfOn) kfTick(dt);\n      else if (ch.anim !== \"nenhuma\" && play
 rep("    scene.add(shadow);", "    scene.add(shadow);\n    lights.blob = shadow;")
 rep("    scene.add(ring);", "    scene.add(ring);\n    lights.ring = ring;")
 rep("    glbStyle();\n    syncStyleUI();", "    glbStyle();\n    freeRestyle();\n    syncStyleUI();")
+rep('    $("o-ps2").textContent = Math.round(ps2Scale * 100) + "%";\n  }\n  var styleRefs = {};',
+    '    $("o-ps2").textContent = Math.round(ps2Scale * 100) + "%";\n    if (typeof freeSyncStyle === "function") freeSyncStyle();\n  }\n  var styleRefs = {};')
+rep('      $("o-ps2").textContent = Math.round(ps2Scale * 100) + "%";\n      resize();\n    });',
+    '      $("o-ps2").textContent = Math.round(ps2Scale * 100) + "%";\n      resize();\n      if (typeof freeSyncStyle === "function") freeSyncStyle();\n    });')
 rep("    $(\"reset-cam\").addEventListener(\"click\", function () {\n      camera.position.set(0.6, 1.25, 4.4);",
     "    $(\"reset-cam\").addEventListener(\"click\", function () {\n      if (freeOn) { freeFrame(); return; }\n      camera.position.set(0.6, 1.25, 4.4);")
 rep("  function fileBase() {\n", "  function fileBase() {\n    if (freeOn) return freeFileBase();\n")
@@ -199,12 +216,6 @@ rep("    $(\"undo\").disabled = true;\n    if (window.claude && window.claude.us
 
 # ---------- modo catálogo: extrai peças do criador de personagem sem alterar o comportamento normal ----------
 rep("  var curSlot = null, slotGroups = {};", "  var curSlot = null, slotGroups = {}, extractSlot = null;\n  function xsl(n) { curSlot = extractSlot ? n : null; }")
-rep("    buildTorso(c.parts.torso, spine, neck, M, D);", "    xsl(\"torso\"); buildTorso(c.parts.torso, spine, neck, M, D); curSlot = null;")
-rep("      buildArm(c.parts.arms, arm, fore, hand, M, D);", "      xsl(\"arms\"); buildArm(c.parts.arms, arm, fore, hand, M, D); curSlot = null;")
-rep("        buildArm(\"bracos-humano\", a2, f2, h2, M, D);", "        xsl(\"arms\"); buildArm(\"bracos-humano\", a2, f2, h2, M, D); curSlot = null;")
-rep("        buildArm(\"bracos-humano\", a3, f3, h3, M, D);", "        xsl(\"arms\"); buildArm(\"bracos-humano\", a3, f3, h3, M, D); curSlot = null;")
-rep("      buildLeg(c.parts.legs, thigh, shin, foot, M, D);", "      xsl(\"legs\"); buildLeg(c.parts.legs, thigh, shin, foot, M, D); curSlot = null;")
-rep("    buildHead(c.parts.head, hg, M, P);", "    xsl(\"head\"); buildHead(c.parts.head, hg, M, P); curSlot = null;")
 rep("    curSlot = null;\n    applySlotScales(c, D);\n    buildSockets(D, hg);", "    curSlot = null;\n    if (extractSlot) return root;\n    applySlotScales(c, D);\n    buildSockets(D, hg);")
 
 open(OUT, "w", encoding="utf-8").write(s)

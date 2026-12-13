@@ -88,7 +88,7 @@ function makeTHREE(stats, extra) {
 function makeEnv(file, opts = {}) {
   const stats = { meshes: [], lights: [], saves: [], materials: [], geoms: [], textures: [], renderers: [], controls: [], exports: [], renders: 0, disposed: 0, draws: [], blobs: [] };
   const reg = {};
-  const store = Object.assign({}, opts.store);
+  const store = Object.assign({ "forja.config": JSON.stringify({ exportMode: "share" }) }, opts.store);
   const T = makeTHREE(stats, opts.extra && opts.extra(stats));
 
   function el(id) {
@@ -126,7 +126,7 @@ function makeEnv(file, opts = {}) {
   class MR { constructor(stream, o) { this.state = "inactive"; stats.recorders = (stats.recorders || []).concat(this); this.opts = o; }
     start() { this.state = "recording"; } stop() { this.state = "inactive"; this.ondataavailable({ data: { size: 5 } }); this.onstop(); } }
   MR.isTypeSupported = (m) => m === "video/webm;codecs=vp8";
-  const win = { MediaRecorder: opts.noRecorder ? undefined : MR, claude: { use: async (n) => (n === "downloads" ? { save: async (r) => { stats.saves.push(r); return { status: "saved" }; } } : null) }, THREE: T, document: doc, devicePixelRatio: 2, addEventListener() {}, matchMedia() { return { matches: false }; } };
+  const win = { MediaRecorder: opts.noRecorder ? undefined : MR, claude: { use: async (n) => (n === "downloads" && !opts.noDownloads ? { save: async (r) => { stats.saves.push(r); return { status: "saved" }; } } : null) }, THREE: T, document: doc, devicePixelRatio: 2, addEventListener() {}, matchMedia() { return { matches: false }; } };
   win.window = win;
   const ctx = vm.createContext(Object.assign(win, {
     localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
@@ -139,7 +139,7 @@ function makeEnv(file, opts = {}) {
   assert.ok(scripts.length >= 2);
   scripts.forEach((code) => vm.runInContext(code, ctx));
   return {
-    stats, reg, store, T, docListeners, get: (id) => doc.getElementById(id),
+    stats, reg, store, T, docListeners, win, get: (id) => doc.getElementById(id),
     frames: (n) => { for (let i = 0; i < n; i++) raf(1000 + i * 16.7); },
     reset: () => { stats.materials = []; stats.geoms = []; stats.textures = []; stats.meshes = []; },
     click: (id) => doc.getElementById(id).listeners.click[0](),

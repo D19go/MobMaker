@@ -80,6 +80,7 @@ jobs:
       - name: Criar o projeto Android
         run: |
           npx cap add android
+          bash scripts/android-patch.sh
           npx cap sync android
 
       - name: Numerar a versão

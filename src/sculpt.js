@@ -30,7 +30,13 @@
   // ---------- limpeza de dados ----------
   function cleanBlob(b) {
     b = b && typeof b === "object" ? b : {};
-    var t = TYPES[b.t] ? b.t : "sph";
+    var vol = b.t === "vol" ? cleanVol(b.vol) : null;
+    var t = vol ? "vol" : TYPES[b.t] ? b.t : "sph";
+    var out = cleanBlobBase(b, t);
+    if (vol) { out.vol = vol; if (b.fx) out.fx = true; }
+    return out;
+  }
+  function cleanBlobBase(b, t) {
     return {
       t: t, op: b.op === "sub" ? "sub" : "add",
       a: vec(b.a, -LIMITS.pos, LIMITS.pos, [0, 0, 0]),
@@ -64,6 +70,319 @@
     };
   }
 
+
+  // ---------- malha convertida ("vol") ----------
+  // Qualquer peça pronta (primitiva, catálogo, GLB) pode virar um volume "vol": uma grade de distâncias com sinal
+  // calculada a partir dos triângulos. Daí em diante ela é um volume como os outros: soma, subtrai, espelha, escala,
+  // ganha ruído, recebe cápsulas e cadeias por cima, tudo pelo mesmo motor. A grade guarda inteiros em 1/VOLQ de célula,
+  // limitados a ±5 células da superfície, previstos linha a linha (extrapolação linear), com o resíduo em 2 bits, runs
+  // repetidos comprimidos e base64, para caber no JSON do projeto.
+  var VOLQ = 10, VOLCLAMP = 50, VOLMAX = 120000, VOLN_MIN = 2, VOLN_MAX = 96;
+  var B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  function b64enc(u8) {
+    var out = "", i;
+    for (i = 0; i < u8.length; i += 3) {
+      var a = u8[i], b = i + 1 < u8.length ? u8[i + 1] : 0, c = i + 2 < u8.length ? u8[i + 2] : 0, n = (a << 16) | (b << 8) | c;
+      out += B64.charAt((n >> 18) & 63) + B64.charAt((n >> 12) & 63) + (i + 1 < u8.length ? B64.charAt((n >> 6) & 63) : "=") + (i + 2 < u8.length ? B64.charAt(n & 63) : "=");
+    }
+    return out;
+  }
+  function b64dec(str) {
+    if (typeof str !== "string" || str.length % 4 !== 0 || /[^A-Za-z0-9+\/=]/.test(str)) return null;
+    var pad = str.length ? (str.charAt(str.length - 1) === "=" ? (str.charAt(str.length - 2) === "=" ? 2 : 1) : 0) : 0;
+    var out = new Uint8Array(str.length / 4 * 3 - pad), o = 0, i;
+    for (i = 0; i < str.length; i += 4) {
+      var n = 0, j;
+      for (j = 0; j < 4; j++) { var ch = str.charAt(i + j); n = (n << 6) | (ch === "=" ? 0 : B64.indexOf(ch)); }
+      if (o < out.length) out[o++] = (n >> 16) & 255;
+      if (o < out.length) out[o++] = (n >> 8) & 255;
+      if (o < out.length) out[o++] = n & 255;
+    }
+    return out;
+  }
+  function rleBytes(u8) {
+    var out = [], i = 0;
+    while (i < u8.length) {
+      var v = u8[i], run = 1;
+      while (i + run < u8.length && u8[i + run] === v && run < 255) run++;
+      out.push(run, v);
+      i += run;
+    }
+    return out;
+  }
+  function unrleBytes(u8, from, total) {
+    var out = new Uint8Array(total), o = 0, i;
+    if ((u8.length - from) % 2) return null;
+    for (i = from; i < u8.length; i += 2) {
+      var run = u8[i], k;
+      if (!run || o + run > total) return null;
+      for (k = 0; k < run; k++) out[o++] = u8[i + 1];
+    }
+    return o === total ? out : null;
+  }
+  // q: Int8Array em ordem x-menor; nx: tamanho da linha. Resíduo da previsão linear: 0, +1, -1 ou escape (valor cru).
+  function volPack(q, nx) {
+    var n = q.length, sym = new Uint8Array((n + 3) >> 2), esc = [], i;
+    for (i = 0; i < n; i++) {
+      var c = i % nx, p = c >= 2 ? 2 * q[i - 1] - q[i - 2] : c === 1 ? q[i - 1] : 0, r = q[i] - p, sy = r === 0 ? 0 : r === 1 ? 1 : r === -1 ? 2 : 3;
+      if (sy === 3) esc.push(q[i] & 255);
+      sym[i >> 2] |= sy << ((i & 3) * 2);
+    }
+    var head = [esc.length & 255, (esc.length >> 8) & 255, (esc.length >> 16) & 255, (esc.length >> 24) & 255];
+    return new Uint8Array(head.concat(esc, rleBytes(sym)));
+  }
+  function volUnpack(u8, n, nx) {
+    if (u8.length < 4) return null;
+    var ne = u8[0] | (u8[1] << 8) | (u8[2] << 16) | (u8[3] * 16777216);
+    if (ne > n || 4 + ne > u8.length) return null;
+    var sym = unrleBytes(u8, 4 + ne, (n + 3) >> 2);
+    if (!sym) return null;
+    var q = new Int8Array(n), ei = 0, i;
+    for (i = 0; i < n; i++) {
+      var c = i % nx, p = c >= 2 ? 2 * q[i - 1] - q[i - 2] : c === 1 ? q[i - 1] : 0, sy = (sym[i >> 2] >> ((i & 3) * 2)) & 3, v;
+      if (sy === 3) { if (ei >= ne) return null; v = u8[4 + ei++]; if (v > 127) v -= 256; }
+      else v = p + (sy === 0 ? 0 : sy === 1 ? 1 : -1);
+      if (v < -127 || v > 127) return null;
+      q[i] = v;
+    }
+    return ei === ne ? q : null;
+  }
+  var volCache = {}, volCacheN = 0;
+  // decodifica e guarda por texto (a mesma grade é lida muitas vezes durante um arrasto)
+  function volDecode(v) {
+    if (volCache[v.d]) return volCache[v.d];
+    var raw = b64dec(v.d), n = v.n[0] * v.n[1] * v.n[2], q = raw ? volUnpack(raw, n, v.n[0]) : null;
+    if (!q) return null;
+    var vals = new Float32Array(n), i, k = v.h / VOLQ;
+    for (i = 0; i < n; i++) vals[i] = q[i] * k;
+    if (volCacheN > 24) { volCache = {}; volCacheN = 0; }
+    volCacheN++;
+    return (volCache[v.d] = { nx: v.n[0], ny: v.n[1], nz: v.n[2], h: v.h, o: v.o, vals: vals });
+  }
+  function cleanVol(v) {
+    if (!v || typeof v !== "object" || !Array.isArray(v.n) || !Array.isArray(v.o) || typeof v.d !== "string") return null;
+    var n = [], i;
+    for (i = 0; i < 3; i++) {
+      var x = Math.round(Number(v.n[i]));
+      if (!isFinite(x) || x < VOLN_MIN || x > VOLN_MAX) return null;
+      n.push(x);
+    }
+    if (n[0] * n[1] * n[2] > VOLMAX) return null;
+    var h = Number(v.h);
+    if (!isFinite(h) || h < 1e-4 || h > 2) return null;
+    var o = [];
+    for (i = 0; i < 3; i++) { var ov = Number(v.o[i]); if (!isFinite(ov) || Math.abs(ov) > LIMITS.pos * 2) return null; o.push(Math.round(ov * 1e6) / 1e6); }
+    if (v.d.length > 400000) return null;
+    var out = { n: n, h: Math.round(h * 1e6) / 1e6, o: o, d: v.d };
+    return volDecode(out) ? out : null;
+  }
+  // leitura trilinear; cx,cy,cz em coordenadas de grade já dentro de [0, n-1]
+  function volSample(V, cx, cy, cz) {
+    var nx = V.nx, ny = V.ny, i = Math.min(Math.floor(cx), nx - 2), j = Math.min(Math.floor(cy), ny - 2), k = Math.min(Math.floor(cz), V.nz - 2);
+    if (i < 0) i = 0; if (j < 0) j = 0; if (k < 0) k = 0;
+    var fx = cx - i, fy = cy - j, fz = cz - k, a = V.vals, base = (k * ny + j) * nx + i, sy = nx, sz = nx * ny;
+    var c000 = a[base], c100 = a[base + 1], c010 = a[base + sy], c110 = a[base + sy + 1];
+    var c001 = a[base + sz], c101 = a[base + sz + 1], c011 = a[base + sz + sy], c111 = a[base + sz + sy + 1];
+    var x00 = c000 + (c100 - c000) * fx, x10 = c010 + (c110 - c010) * fx, x01 = c001 + (c101 - c001) * fx, x11 = c011 + (c111 - c011) * fx;
+    var y0 = x00 + (x10 - x00) * fy, y1 = x01 + (x11 - x01) * fy;
+    return y0 + (y1 - y0) * fz;
+  }
+  function volFn(b, local, q) {
+    var V = volDecode(b.vol);
+    if (!V) return function () { return 1; };
+    var sx = b.r[0], sy = b.r[1], sz = b.r[2], sf = Math.min(sx, sy, sz), fx = b.fx ? -1 : 1, ih = 1 / V.h;
+    var ox = V.o[0], oy = V.o[1], oz = V.o[2], mx = V.nx - 1, my = V.ny - 1, mz = V.nz - 1;
+    return function (x, y, z) {
+      local(x, y, z, q);
+      var gx = (fx * q[0] / sx - ox) * ih, gy = (q[1] / sy - oy) * ih, gz = (q[2] / sz - oz) * ih;
+      var cx = gx < 0 ? 0 : gx > mx ? mx : gx, cy = gy < 0 ? 0 : gy > my ? my : gy, cz = gz < 0 ? 0 : gz > mz ? mz : gz;
+      var ex = gx - cx, ey = gy - cy, ez = gz - cz, out = (ex || ey || ez) ? Math.sqrt(ex * ex + ey * ey + ez * ez) * V.h : 0;
+      return (volSample(V, cx, cy, cz) + out) * sf;
+    };
+  }
+  // caixa envolvente da grade (com rotação, escala e espelho) para a malha usar só o espaço necessário
+  function volGrow(b, g) {
+    var V = volDecode(b.vol);
+    if (!V) { g(b.a, 0.1 + b.k); return; }
+    var M = hasRot(b.rot) ? rotMatrix(b.rot) : [1, 0, 0, 0, 1, 0, 0, 0, 1], fx = b.fx ? -1 : 1, i;
+    for (i = 0; i < 8; i++) {
+      var lx = fx * ((i & 1 ? V.nx - 1 : 0) * V.h + V.o[0]) * b.r[0], ly = ((i & 2 ? V.ny - 1 : 0) * V.h + V.o[1]) * b.r[1], lz = ((i & 4 ? V.nz - 1 : 0) * V.h + V.o[2]) * b.r[2];
+      g([b.a[0] + M[0] * lx + M[1] * ly + M[2] * lz, b.a[1] + M[3] * lx + M[4] * ly + M[5] * lz, b.a[2] + M[6] * lx + M[7] * ly + M[8] * lz], b.k);
+    }
+  }
+  // menor distância de P ao triângulo ABC (Ericson, "Real-Time Collision Detection")
+  function distPointTri(px, py, pz, ax, ay, az, bx, by, bz, cx, cy, cz) {
+    var abx = bx - ax, aby = by - ay, abz = bz - az, acx = cx - ax, acy = cy - ay, acz = cz - az;
+    var apx = px - ax, apy = py - ay, apz = pz - az;
+    var d1 = abx * apx + aby * apy + abz * apz, d2 = acx * apx + acy * apy + acz * apz, qx, qy, qz, v, w;
+    if (d1 <= 0 && d2 <= 0) { qx = ax; qy = ay; qz = az; }
+    else {
+      var bpx = px - bx, bpy = py - by, bpz = pz - bz, d3 = abx * bpx + aby * bpy + abz * bpz, d4 = acx * bpx + acy * bpy + acz * bpz;
+      if (d3 >= 0 && d4 <= d3) { qx = bx; qy = by; qz = bz; }
+      else {
+        var vc = d1 * d4 - d3 * d2;
+        if (vc <= 0 && d1 >= 0 && d3 <= 0) { v = d1 / (d1 - d3); qx = ax + v * abx; qy = ay + v * aby; qz = az + v * abz; }
+        else {
+          var cpx = px - cx, cpy = py - cy, cpz = pz - cz, d5 = abx * cpx + aby * cpy + abz * cpz, d6 = acx * cpx + acy * cpy + acz * cpz;
+          if (d6 >= 0 && d5 <= d6) { qx = cx; qy = cy; qz = cz; }
+          else {
+            var vb = d5 * d2 - d1 * d6;
+            if (vb <= 0 && d2 >= 0 && d6 <= 0) { w = d2 / (d2 - d6); qx = ax + w * acx; qy = ay + w * acy; qz = az + w * acz; }
+            else {
+              var va = d3 * d6 - d5 * d4;
+              if (va <= 0 && (d4 - d3) >= 0 && (d5 - d6) >= 0) { w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); qx = bx + w * (cx - bx); qy = by + w * (cy - by); qz = bz + w * (cz - bz); }
+              else { var den = 1 / (va + vb + vc); v = vb * den; w = vc * den; qx = ax + abx * v + acx * w; qy = ay + aby * v + acy * w; qz = az + abz * v + acz * w; }
+            }
+          }
+        }
+      }
+    }
+    var dx = px - qx, dy = py - qy, dz = pz - qz;
+    return Math.sqrt(dx * dx + dy * dy + dz * dz);
+  }
+  // tri: 9 números por triângulo (x,y,z dos três vértices) no espaço da peça. Devolve { blob } ou { error }.
+  function volFromTriangles(tri, opts) {
+    opts = opts || {};
+    var T = Math.floor(tri.length / 9), i, j;
+    if (!T) return { error: "A peça não tem triângulos para converter." };
+    if (T > 400000) return { error: "A peça tem triângulos demais para converter (" + T + ")." };
+    var mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+    for (i = 0; i < T * 3; i++) for (j = 0; j < 3; j++) {
+      var c = tri[i * 3 + j];
+      if (!isFinite(c)) return { error: "A malha tem coordenadas inválidas." };
+      if (c < mn[j]) mn[j] = c; if (c > mx[j]) mx[j] = c;
+    }
+    var ext = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]);
+    if (!(ext > 1e-5)) return { error: "A peça é pequena demais para converter." };
+    var cells = Math.round(num(opts.cells, 16, 64, 36)), PAD = 3, h = ext / cells, n, N;
+    for (;;) {
+      n = [0, 1, 2].map(function (d) { return Math.ceil((mx[d] - mn[d]) / h) + 1 + 2 * PAD; });
+      N = n[0] * n[1] * n[2];
+      if (N <= VOLMAX && n[0] <= VOLN_MAX && n[1] <= VOLN_MAX && n[2] <= VOLN_MAX) break;
+      h *= 1.05;
+    }
+    var o = [mn[0] - PAD * h, mn[1] - PAD * h, mn[2] - PAD * h], nx = n[0], ny = n[1], nz = n[2];
+    var INF = 1e9, ud = new Float32Array(N).fill(INF), BAND = 2, t, x, y, z;
+    for (t = 0; t < T; t++) {
+      var b9 = t * 9, lo = [], hi = [];
+      for (j = 0; j < 3; j++) {
+        var m0 = Math.min(tri[b9 + j], tri[b9 + 3 + j], tri[b9 + 6 + j]), m1 = Math.max(tri[b9 + j], tri[b9 + 3 + j], tri[b9 + 6 + j]);
+        lo.push(Math.max(0, Math.floor((m0 - o[j]) / h) - BAND)); hi.push(Math.min(n[j] - 1, Math.ceil((m1 - o[j]) / h) + BAND));
+      }
+      for (z = lo[2]; z <= hi[2]; z++) for (y = lo[1]; y <= hi[1]; y++) for (x = lo[0]; x <= hi[0]; x++) {
+        var d = distPointTri(o[0] + x * h, o[1] + y * h, o[2] + z * h, tri[b9], tri[b9 + 1], tri[b9 + 2], tri[b9 + 3], tri[b9 + 4], tri[b9 + 5], tri[b9 + 6], tri[b9 + 7], tri[b9 + 8]);
+        var id = (z * ny + y) * nx + x;
+        if (d < ud[id]) ud[id] = d;
+      }
+    }
+    // distância aproximada longe da superfície (duas varreduras de chanfro): só importa perto dela, mas precisa ser contínua
+    var offs = [], dx, dy, dz;
+    for (dz = -1; dz <= 1; dz++) for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) {
+      if (!dx && !dy && !dz) continue;
+      offs.push({ dx: dx, dy: dy, dz: dz, w: h * Math.sqrt(dx * dx + dy * dy + dz * dz), fwd: dz < 0 || (dz === 0 && (dy < 0 || (dy === 0 && dx < 0))) });
+    }
+    function sweep(forward) {
+      var list = offs.filter(function (q) { return q.fwd === forward; });
+      var z0 = forward ? 0 : nz - 1, z1 = forward ? nz : -1, st = forward ? 1 : -1, y0 = forward ? 0 : ny - 1, y1 = forward ? ny : -1, x0 = forward ? 0 : nx - 1, x1 = forward ? nx : -1;
+      for (z = z0; z !== z1; z += st) for (y = y0; y !== y1; y += st) for (x = x0; x !== x1; x += st) {
+        var id2 = (z * ny + y) * nx + x, best = ud[id2], k;
+        for (k = 0; k < list.length; k++) {
+          var q2 = list[k], X = x + q2.dx, Y = y + q2.dy, Z = z + q2.dz;
+          if (X < 0 || Y < 0 || Z < 0 || X >= nx || Y >= ny || Z >= nz) continue;
+          var v2 = ud[(Z * ny + Y) * nx + X] + q2.w;
+          if (v2 < best) best = v2;
+        }
+        ud[id2] = best;
+      }
+    }
+    sweep(true); sweep(false);
+    // lado de fora: inundação por faces a partir do canto; a barreira são as células a menos de meia célula da superfície
+    var thr = 0.5 * h, outside = new Uint8Array(N), queue = new Int32Array(N), qh = 0, qt = 0;
+    outside[0] = 1; queue[qt++] = 0;
+    while (qh < qt) {
+      var cur = queue[qh++], cx2 = cur % nx, cy2 = Math.floor(cur / nx) % ny, cz2 = Math.floor(cur / (nx * ny)), nb;
+      for (nb = 0; nb < 6; nb++) {
+        var X2 = cx2 + (nb === 0 ? -1 : nb === 1 ? 1 : 0), Y2 = cy2 + (nb === 2 ? -1 : nb === 3 ? 1 : 0), Z2 = cz2 + (nb === 4 ? -1 : nb === 5 ? 1 : 0);
+        if (X2 < 0 || Y2 < 0 || Z2 < 0 || X2 >= nx || Y2 >= ny || Z2 >= nz) continue;
+        var id3 = (Z2 * ny + Y2) * nx + X2;
+        if (outside[id3] || ud[id3] <= thr) continue;
+        outside[id3] = 1; queue[qt++] = id3;
+      }
+    }
+    // s = distância - espessura (fora) e -(distância + espessura) (dentro). A espessura de 0,6 célula faz peças abertas
+    // (planos, tecidos) virarem uma casca fina em vez de sumirem; peças fechadas ficam ~1,5% maiores.
+    var shell = 0.6 * h, q8 = new Int8Array(N), inside = 0;
+    for (i = 0; i < N; i++) {
+      var inn = !outside[i] && ud[i] > thr, s = inn ? -(ud[i] + shell) : ud[i] - shell;
+      if (inn) inside++;
+      var qv = Math.round(s / h * VOLQ);
+      q8[i] = qv > VOLCLAMP ? VOLCLAMP : qv < -VOLCLAMP ? -VOLCLAMP : qv;
+    }
+    var center = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
+    var vol = { n: n, h: Math.round(h * 1e6) / 1e6, o: [o[0] - center[0], o[1] - center[1], o[2] - center[2]], d: b64enc(volPack(q8, nx)) };
+    var blob = cleanBlob({ t: "vol", op: "add", a: center, r: [1, 1, 1], rot: [0, 0, 0], k: 0.04, vol: vol });
+    if (blob.t !== "vol") return { error: "Não consegui guardar a malha convertida (dados fora do limite)." };
+    return { blob: blob, closed: inside > 0, cells: n, cellSize: h, resolution: Math.max(nx, ny, nz) - 1, triangles: T };
+  }
+  // percorre objetos 3D (sem depender do Three.js) e junta os triângulos no espaço do pai comum.
+  // roots: objetos cujas matrizes locais já estão relativas ao pai comum. Devolve { tri, color, meshes }.
+  function collectTriangles(roots) {
+    var out = [], colorArea = {}, meshes = 0, bestKey = null;
+    function mul(a, b) {
+      var r = new Array(16), i, j, k;
+      for (i = 0; i < 4; i++) for (j = 0; j < 4; j++) { var s = 0; for (k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; r[i * 4 + j] = s; }
+      return r;
+    }
+    function local(o) {
+      if (o.updateMatrix) o.updateMatrix();
+      return o.matrix && o.matrix.elements ? o.matrix.elements.slice() : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    }
+    function hexOf(m) {
+      var c = m && (Array.isArray(m) ? m[0] : m), col = c && c.color;
+      if (!col || col.r === undefined) return null;
+      // o material guarda a cor em espaço linear; o projeto guarda sRGB (#rrggbb)
+      var f = function (v) { v = Math.max(0, Math.min(1, v)); v = v < 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055; return ("0" + Math.round(v * 255).toString(16)).slice(-2); };
+      return "#" + f(col.r) + f(col.g) + f(col.b);
+    }
+    function walk(o, parent) {
+      if (!o || o.visible === false || (o.userData && (o.userData.placeholder || o.userData.socket))) return;
+      var M = mul(parent, local(o));
+      if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+        var pa = o.geometry.attributes.position, arr = pa.array, ix = o.geometry.index ? o.geometry.index.array : null, cnt = ix ? ix.length : pa.count;
+        var before = out.length, ar = 0, t;
+        function P(vi) {
+          // getX/Y/Z cobrem atributos intercalados e normalizados (GLB quantizado); o array cru é o caminho simples
+          var x = pa.getX ? pa.getX(vi) : arr[vi * 3], y = pa.getY ? pa.getY(vi) : arr[vi * 3 + 1], z = pa.getZ ? pa.getZ(vi) : arr[vi * 3 + 2];
+          return [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]];
+        }
+        for (t = 0; t + 2 < cnt; t += 3) {
+          var A = P(ix ? ix[t] : t), B = P(ix ? ix[t + 1] : t + 1), Cc = P(ix ? ix[t + 2] : t + 2);
+          out.push(A[0], A[1], A[2], B[0], B[1], B[2], Cc[0], Cc[1], Cc[2]);
+          var ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], wx = Cc[0] - A[0], wy = Cc[1] - A[1], wz = Cc[2] - A[2];
+          var nx2 = uy * wz - uz * wy, ny2 = uz * wx - ux * wz, nz2 = ux * wy - uy * wx;
+          ar += Math.sqrt(nx2 * nx2 + ny2 * ny2 + nz2 * nz2) / 2;
+        }
+        if (out.length > before) {
+          meshes++;
+          var hx = hexOf(o.material);
+          if (hx) colorArea[hx] = (colorArea[hx] || 0) + ar;
+        }
+      }
+      (o.children || []).forEach(function (c) { walk(c, M); });
+    }
+    var I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+    roots.forEach(function (r) { walk(r, I); });
+    Object.keys(colorArea).forEach(function (k) { if (bestKey === null || colorArea[k] > colorArea[bestKey]) bestKey = k; });
+    return { tri: new Float32Array(out), color: bestKey, meshes: meshes };
+  }
+  // escultura nova a partir de triângulos: uma única malha convertida, pronta para receber os outros volumes
+  function fromTriangles(tri, opts) {
+    var r = volFromTriangles(tri, opts);
+    if (r.error) return r;
+    var src = clean({ blobs: [r.blob], res: Math.min(LIMITS.resMax, Math.max(LIMITS.resMin, r.resolution)) });
+    return { src: src, info: r };
+  }
+
   // ---------- campo de distância ----------
   function rotMatrix(rot) {
     var cx = Math.cos(rot[0] * DEG), sx = Math.sin(rot[0] * DEG), cy = Math.cos(rot[1] * DEG), sy = Math.sin(rot[1] * DEG), cz = Math.cos(rot[2] * DEG), sz = Math.sin(rot[2] * DEG);
@@ -88,6 +407,7 @@
       out[2] = M[2] * px + M[5] * py + M[8] * pz;
     }
     var q = [0, 0, 0];
+    if (b.t === "vol") return volFn(b, local, q);
     if (b.t === "sph") {
       var rx = b.r[0], ry = b.r[1], rz = b.r[2], mn = Math.min(rx, ry, rz);
       return function (x, y, z) {
@@ -135,6 +455,7 @@
     var m = clone(b);
     m.a[0] = -m.a[0]; m.b[0] = -m.b[0];
     m.rot = [m.rot[0], -m.rot[1], -m.rot[2]];
+    if (b.t === "vol") m.fx = !b.fx;   // o conteúdo da grade é espelhado ao ler, sem copiar os dados
     return m;
   }
   function mirroredChain(c) {
@@ -149,7 +470,8 @@
     if (src.mirror) { src.blobs.forEach(function (b) { blobs.push(mirrored(b)); }); src.chains.forEach(function (c) { chains.push(mirroredChain(c)); }); }
     blobs.forEach(function (b) {
       out.push({ fn: blobFn(b), op: b.op, k: b.k, grow: function (g) {
-        if (b.t === "cap") { g(b.a, b.ra + b.k); g(b.b, b.rb + b.k); }
+        if (b.t === "vol") volGrow(b, g);
+        else if (b.t === "cap") { g(b.a, b.ra + b.k); g(b.b, b.rb + b.k); }
         else if (b.t === "box") g(b.a, Math.sqrt(b.r[0] * b.r[0] + b.r[1] * b.r[1] + b.r[2] * b.r[2]) + b.k);
         else g(b.a, Math.max(b.r[0], b.r[1], b.r[2]) + b.k);
       } });
@@ -516,7 +838,8 @@
     addBlob: addBlob, removeBlob: removeBlob, updateBlob: updateBlob, duplicateBlob: duplicateBlob, chain: chain, addChain: addChain, mirrored: mirrored,
     cleanChain: cleanChain, chainMove: chainMove, chainMoveSmooth: chainMoveSmooth, chainRotate: chainRotate, moveChainPoint: moveChainPoint, rotateChainPoint: rotateChainPoint,
     setChainLock: setChainLock, updateChain: updateChain, setChainPointRadius: setChainPointRadius, removeChain: removeChain, insertChainPoint: insertChainPoint,
-    removeChainPoint: removeChainPoint, chainSpec: chainSpec, addChainObj: addChainObj, addChainCurve: addChainCurve, restLengths: restLengths
+    removeChainPoint: removeChainPoint, chainSpec: chainSpec, addChainObj: addChainObj, addChainCurve: addChainCurve, restLengths: restLengths,
+    volFromTriangles: volFromTriangles, fromTriangles: fromTriangles, collectTriangles: collectTriangles, volDecode: volDecode
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ForjaSculpt = api;

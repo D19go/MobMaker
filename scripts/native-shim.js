@@ -48,5 +48,20 @@
     }
     return origClick.apply(this, arguments);
   };
-  win.__forjaNative = { saveBlob: saveBlob, safeName: safeName };
+  /* Plugin próprio do app (ForjaNativePlugin.java, copiado para o projeto Android no CI):
+     - saveAs: seletor de documentos do Android (Storage Access Framework), o usuário escolhe pasta e nome;
+     - setOrientation: "auto" (4 lados, respeita o bloqueio do sistema), "portrait" e "landscape" (travados, aceitam os dois sentidos). */
+  function nativePlugin() { return plugin("ForjaNative"); }
+  function saveAs(blob, filename, mime) {
+    var P = nativePlugin();
+    if (!P) return Promise.reject(new Error("recurso nativo ausente"));
+    var name = String(filename || "arquivo").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 120) || "arquivo";
+    return toBase64(blob).then(function (b64) { return P.saveAs({ filename: name, mime: mime || blob.type || "application/octet-stream", data: b64 }); });
+  }
+  function setOrientation(mode) {
+    var P = nativePlugin();
+    if (!P) return Promise.reject(new Error("recurso nativo ausente"));
+    return P.setOrientation({ mode: mode === "portrait" || mode === "landscape" ? mode : "auto" });
+  }
+  win.__forjaNative = { saveBlob: saveBlob, safeName: safeName, saveAs: saveAs, setOrientation: setOrientation };
 })(typeof window !== "undefined" ? window : globalThis);

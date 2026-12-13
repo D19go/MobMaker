@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}[hidden]{display:none!important}</style></head><body><title>Forja de Personagens</title>
-<meta name="claude:search" content="Editor de personagens 3D no navegador. Você combina cabeça, tronco, braços, mãos, pernas e pés de kits humanos, animais, mitológicos e folclóricos (Saci, Curupira, Iara, Kali, Ifrit), veste roupas e acessórios, ajusta o tamanho de cada peça na aba Dimensionar, anima e exporta em PNG, GLB ou JSON. Parecido com Adobe Fuse e Hero Forge.">
+<meta name="claude:search" content="Editor de personagens 3D no navegador. Você combina cabeça, tronco, braços, mãos, pernas e pés de kits humanos, animais, mitológicos e folclóricos (Saci, Curupira, Iara, Kali, Ifrit), veste roupas e acessórios, edita tamanho, comprimento, rotação e cor de cada parte na aba Editar, anima e exporta em PNG, GLB ou JSON. Parecido com Adobe Fuse e Hero Forge.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* Layout: palco 3D em cima (ou à esquerda no desktop), painel de ferramentas com abas embaixo (ou à direita). */
@@ -174,9 +174,12 @@ button, select, input { font: inherit; color: inherit; }
     </div>
 
     <div role="tabpanel" id="tab-dimensionar" aria-labelledby="t-dimensionar" hidden>
-      <div class="group"><h2>Dimensionar peças</h2><div id="sec-dim" class="stack"></div>
-        <p class="hint">Cada peça equipada (chifres, asas, acessórios, roupas, armas, cabelo, mãos, pés…) tem Tamanho (proporcional) e Largura (só nos lados). Os controles aparecem conforme você equipa as peças.</p>
-        <button class="btn" id="dim-reset" type="button">Restaurar tamanhos</button></div>
+      <div class="group"><h2>Editar partes</h2>
+        <div class="row field"><label for="edit-part">Parte a editar</label><select id="edit-part" aria-label="Parte a editar"></select></div>
+        <div id="sec-dim" class="stack"></div>
+        <p class="hint">Escolha a parte e ajuste só ela: tamanho (proporcional), largura, comprimento, cada eixo, rotação e cor. A lista mostra as partes que existem no personagem agora. Braços, pernas e tronco crescem junto com o esqueleto, então as articulações continuam ligadas. A rotação de braços, pernas, mãos, pés, tronco e cabeça gira pela articulação.</p>
+        <div class="actions"><button class="btn" id="edit-reset" type="button">Restaurar esta parte</button>
+        <button class="btn" id="dim-reset" type="button">Restaurar todas</button></div></div>
     </div>
 
     <div role="tabpanel" id="tab-cores" aria-labelledby="t-cores" hidden>
@@ -537,6 +540,9 @@ button, select, input { font: inherit; color: inherit; }
   function effective(ch) {
     var m = (BUILDS[ch.parts.build] || BUILDS.padrao).mult, e = {};
     Object.keys(PARAMS).forEach(function (k) { e[k] = ch.params[k] * (m[k] == null ? 1 : m[k]); });
+    // comprimento editado de braços e pernas entra nas medidas: ossos, geometria e articulações crescem juntos (nada "sai do lugar")
+    e.armLength *= lengthFactor(ch, "arms");
+    e.legLength *= lengthFactor(ch, "legs");
     return e;
   }
 
@@ -593,7 +599,19 @@ button, select, input { font: inherit; color: inherit; }
   })();
 
   var SLOT_ORDER = ["build", "head", "torso", "arms", "legs", "hands", "feet", "hair", "glasses", "headgear", "top", "bottom", "boots", "gloves", "cape", "horns", "wings", "pauldrons", "bracers", "greaves", "belt", "necklace", "tail", "weapon", "offhand"];
+  /* Edição por parte: tamanho (s, proporcional), largura (w), comprimento (l), eixos independentes (x, y, z), rotação (rx, ry, rz em graus) e cor própria. */
+  var EDIT_DEFAULT = { s: 1, w: 1, l: 1, x: 1, y: 1, z: 1, rx: 0, ry: 0, rz: 0, color: null };
+  var EDIT_FACTOR_KEYS = ["s", "w", "l", "x", "y", "z"], EDIT_ROT_KEYS = ["rx", "ry", "rz"];
   var SCALABLE = ["horns", "wings", "hair", "glasses", "headgear", "pauldrons", "bracers", "greaves", "belt", "necklace", "top", "bottom", "boots", "gloves", "cape", "hands", "feet", "tail", "weapon", "offhand"];
+  var EDITABLE = ["head", "torso", "arms", "legs"].concat(SCALABLE);
+  var HEXRX = /^#[0-9a-fA-F]{6}$/;
+  function scaleOf(ch, slot) {
+    var q = (ch && ch.scales && ch.scales[slot]) || {}, o = {};
+    Object.keys(EDIT_DEFAULT).forEach(function (k) { o[k] = q[k] !== undefined && q[k] !== null ? q[k] : EDIT_DEFAULT[k]; });
+    return o;
+  }
+  /* fator de comprimento da parte (eixo local Y): tamanho × comprimento × eixo Y, limitado para a anatomia não quebrar */
+  function lengthFactor(ch, slot) { var q = scaleOf(ch, slot); return Math.min(3, Math.max(0.3, q.s * q.l * q.y)); }
   var SLOT_LABELS = {
     build: "Tipo de corpo", hands: "Mãos", feet: "Pés", head: "Cabeça", torso: "Tronco", arms: "Braços", legs: "Pernas", hair: "Cabelo", glasses: "Óculos",
     headgear: "Chapéu / capacete", top: "Parte de cima", bottom: "Parte de baixo", boots: "Calçado", gloves: "Luvas",
@@ -820,11 +838,22 @@ button, select, input { font: inherit; color: inherit; }
     return next;
   }
   function setScale(ch, slot, key, value) {
+    if (EDITABLE.indexOf(slot) === -1) return ch;
     var next = clone(ch), v = Number(value);
-    if (SCALABLE.indexOf(slot) === -1 || (key !== "s" && key !== "w") || !isFinite(v)) return ch;
     next.scales = next.scales || {};
-    next.scales[slot] = next.scales[slot] || { s: 1, w: 1 };
-    next.scales[slot][key] = rd(clamp(v, 0.4, 2.5));
+    next.scales[slot] = Object.assign({ s: 1, w: 1 }, next.scales[slot]);
+    if (key === "color") {
+      if (value === null || value === "") delete next.scales[slot].color;
+      else if (typeof value === "string" && HEXRX.test(value)) next.scales[slot].color = value.toLowerCase();
+      else return ch;
+    } else if (EDIT_FACTOR_KEYS.indexOf(key) !== -1 && isFinite(v)) next.scales[slot][key] = rd(clamp(v, 0.4, 2.5));
+    else if (EDIT_ROT_KEYS.indexOf(key) !== -1 && isFinite(v)) next.scales[slot][key] = rd(clamp(v, -180, 180));
+    else return ch;
+    return next;
+  }
+  function resetScale(ch, slot) {
+    var next = clone(ch);
+    if (next.scales) delete next.scales[slot];
     return next;
   }
   function setColor(ch, key, hex) {
@@ -892,11 +921,15 @@ button, select, input { font: inherit; color: inherit; }
     }
     if (typeof data.pattern === "string" && PATTERNS[data.pattern]) ch.pattern = data.pattern;
     if (data.scales && typeof data.scales === "object") {
-      SCALABLE.forEach(function (sl) {
+      EDITABLE.forEach(function (sl) {
         var q = data.scales[sl];
         if (!q || typeof q !== "object") return;
-        var a = Number(q.s), b = Number(q.w);
-        ch.scales[sl] = { s: isFinite(a) ? rd(clamp(a, 0.4, 2.5)) : 1, w: isFinite(b) ? rd(clamp(b, 0.4, 2.5)) : 1 };
+        var r = { s: 1, w: 1 };
+        EDIT_FACTOR_KEYS.forEach(function (k) { var a = Number(q[k]); if (q[k] !== undefined && isFinite(a)) r[k] = rd(clamp(a, 0.4, 2.5)); });
+        EDIT_ROT_KEYS.forEach(function (k) { var a = Number(q[k]); if (q[k] !== undefined && isFinite(a)) r[k] = rd(clamp(a, -180, 180)); });
+        if (typeof q.color === "string" && HEXRX.test(q.color)) r.color = q.color.toLowerCase();
+        else if (q.color !== undefined && q.color !== null) notes.push("Cor inválida em " + SLOT_LABELS[sl] + ".");
+        ch.scales[sl] = r;
       });
     }
     if (typeof data.pose === "string" && POSES[data.pose]) ch.pose = data.pose;
@@ -962,7 +995,7 @@ button, select, input { font: inherit; color: inherit; }
     PATTERNS: PATTERNS, POSES: POSES, ANIMS: ANIMS, LEG_REST: LEG_REST,
     defaultCharacter: defaultCharacter, applyBase: applyBase, setPart: setPart, setParam: setParam, setColor: setColor,
     setPose: setPose, setAnim: setAnim, setAnimSpeed: setAnimSpeed, setPattern: setPattern, serialize: serialize,
-    sanitize: sanitize, randomize: randomize, options: options, resolve: resolve, animate: animate, hipsHeight: hipsHeight, effective: effective, BUILDS: BUILDS, setScale: setScale, SCALABLE: SCALABLE
+    sanitize: sanitize, randomize: randomize, options: options, resolve: resolve, animate: animate, hipsHeight: hipsHeight, effective: effective, BUILDS: BUILDS, setScale: setScale, resetScale: resetScale, scaleOf: scaleOf, lengthFactor: lengthFactor, EDITABLE: EDITABLE, EDIT_DEFAULT: EDIT_DEFAULT, SCALABLE: SCALABLE
   };
 });
 
@@ -1028,6 +1061,7 @@ button, select, input { font: inherit; color: inherit; }
   function cone(r, h, seg) { return new T.ConeGeometry(r, h, seg || 8); }
   function V3(x, y, z) { return new T.Vector3(x, y, z); }
   var curSlot = null, slotGroups = {};
+  function lengthFactor(c, slot) { return C.lengthFactor(c, slot); }
   function insideSlot(o) {
     while (o) { if (o.userData && o.userData.isSlotGroup && o.userData.slot === curSlot) return true; o = o.parent; }
     return false;
@@ -1045,7 +1079,12 @@ button, select, input { font: inherit; color: inherit; }
     }
     return g;
   }
-  function slim(j, f) { j.children.forEach(function (o) { if (o.isMesh) { o.scale.x = o.scale.z = f; } }); }
+  function slim(j, f) {
+    j.children.forEach(function (o) {
+      if (o.isMesh) { o.scale.x = o.scale.z = f; }
+      else if (o.userData && o.userData.isSlotGroup) o.children.forEach(function (m) { if (m.isMesh) m.scale.x = m.scale.z = f; });
+    });
+  }
 
   /* membro orgânico: perfil de revolução com volume muscular (k desloca o pico do volume) */
   function limb(rt, rb, h, bulge, k) {
@@ -1170,7 +1209,7 @@ button, select, input { font: inherit; color: inherit; }
     pv.scale.set(0.3 * D.hip, 0.17, 0.2 * D.hip);
     pv.name = "pelvis";
     var spine = node(hips, "spine", 0, 0.08, 0);
-    var chest = node(spine, "chest", 0, 0.45, 0);
+    var chest = node(spine, "chest", 0, 0.45 * lengthFactor(c, "torso"), 0);
     var neck = node(chest, "neck", 0, 0.03, 0);
     put(neck, limb(0.04, 0.046, 0.09, 0.03), M.skin, 0, 0.03, 0);
     var head = node(neck, "head", 0, 0.07, 0);
@@ -1180,19 +1219,19 @@ button, select, input { font: inherit; color: inherit; }
     hg.scale.setScalar(P.headSize);
     head.add(hg);
 
-    buildTorso(c.parts.torso, spine, neck, M, D);
+    curSlot = "torso"; buildTorso(c.parts.torso, spine, neck, M, D); curSlot = null;
     ["L", "R"].forEach(function (n) {
       var sx = n === "L" ? 1 : -1;
       var arm = node(chest, "arm" + n, sx * 0.235 * D.sh * (0.5 + 0.5 * D.chest), -0.04, 0);
       var fore = node(arm, "fore" + n, 0, -D.U, 0);
       var hand = node(fore, "hand" + n, 0, -D.F, 0);
-      buildArm(c.parts.arms, arm, fore, hand, M, D);
+      curSlot = "arms"; buildArm(c.parts.arms, arm, fore, hand, M, D); curSlot = null;
       curSlot = "hands"; buildHand(c.parts.hands, hand, sx, M, D); curSlot = null;
       if (c.parts.arms === "bracos-quatro" || c.parts.arms === "bracos-seis") {
         var a2 = node(chest, "arm2" + n, sx * 0.2 * D.sh, -0.17, 0.02);
         var f2 = node(a2, "fore2" + n, 0, -D.U * 0.95, 0);
         var h2 = node(f2, "hand2" + n, 0, -D.F * 0.95, 0);
-        buildArm("bracos-humano", a2, f2, h2, M, D);
+        curSlot = "arms"; buildArm("bracos-humano", a2, f2, h2, M, D); curSlot = null;
         rest["arm2" + n] = [-25, 0, sx * 28];
         rest["fore2" + n] = [-35, 0, 0];
       }
@@ -1200,14 +1239,14 @@ button, select, input { font: inherit; color: inherit; }
         var a3 = node(chest, "arm3" + n, sx * 0.17 * D.sh, -0.3, 0.02);
         var f3 = node(a3, "fore3" + n, 0, -D.U * 0.9, 0);
         var h3 = node(f3, "hand3" + n, 0, -D.F * 0.9, 0);
-        buildArm("bracos-humano", a3, f3, h3, M, D);
+        curSlot = "arms"; buildArm("bracos-humano", a3, f3, h3, M, D); curSlot = null;
         rest["arm3" + n] = [-15, 0, sx * 42];
         rest["fore3" + n] = [-30, 0, 0];
       }
       var thigh = node(hips, "thigh" + n, sx * 0.09 * D.hip, -0.02, 0);
       var shin = node(thigh, "shin" + n, 0, -D.L1, 0);
       var foot = node(shin, "foot" + n, 0, -D.L2, 0);
-      buildLeg(c.parts.legs, thigh, shin, foot, M, D);
+      curSlot = "legs"; buildLeg(c.parts.legs, thigh, shin, foot, M, D); curSlot = null;
       curSlot = "feet"; buildFoot(c.parts.feet, foot, M, D); curSlot = null;
       rest["thigh" + n] = [-D.leg.t, 0, 0];
       rest["shin" + n] = [D.leg.s, 0, 0];
@@ -1219,7 +1258,7 @@ button, select, input { font: inherit; color: inherit; }
       joints.thighL.position.x = 0;
     }
 
-    buildHead(c.parts.head, hg, M, P);
+    curSlot = "head"; buildHead(c.parts.head, hg, M, P); curSlot = null;
     var hidesHair = ["capacete", "chapeu", "elmo-viking", "tricornio", "cartola", "turbante", "capuz"].indexOf(c.parts.headgear) !== -1;
     curSlot = "hair";
     if (!hidesHair) buildHair(c.parts.hair, hg, M);
@@ -2612,34 +2651,81 @@ button, select, input { font: inherit; color: inherit; }
     }
   }
 
-  /* ----- campo Dimensionar: escala por peça, em torno de um ponto de ancoragem ----- */
-  function slotAnchor(slot, own, D) {
-    var n = own.name || "";
-    if (slot === "horns") return V3(0, 0.085, 0);
-    if (slot === "glasses") return V3(0, 0.025, 0.09);
-    if (slot === "headgear") return V3(0, 0.07, 0);
-    if (slot === "wings") return V3(0, -0.02, -0.11);
-    if (slot === "bracers") return V3(0, -D.F * 0.62, 0);
-    if (slot === "greaves") return V3(0, -D.L2 * 0.5, 0);
-    if (slot === "belt") return V3(0, 0.03, 0);
-    if (slot === "necklace") return V3(0, 0.02, 0);
-    if (slot === "top" && n === "spine") return V3(0, 0.225, 0);
-    if (slot === "boots") return n.indexOf("shin") === 0 ? V3(0, -(D.L2 - 0.09), 0) : V3(0, -0.02, 0.05);
-    if (slot === "gloves") return n.indexOf("fore") === 0 ? V3(0, -(D.F - 0.04), 0) : V3(0, -0.01, 0);
-    if (slot === "cape") return V3(0, 0, -0.12);
-    if (slot === "offhand") return V3(0, -D.F * 0.5, 0.08);
-    if (slot === "tail") return V3(0, -0.02, -0.08);
-    return V3(0, 0, 0);
+  /* ----- campo Editar: transformação por parte, em torno de um pivô calculado a partir da própria malha ----- */
+  /*EDITMATH-BEGIN*/
+  function mmul(a, b) {
+    var o = new Array(16), r, c, k;
+    for (c = 0; c < 4; c++) for (r = 0; r < 4; r++) { var v = 0; for (k = 0; k < 4; k++) v += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = v; }
+    return o;
+  }
+  /* caixa envolvente do conteúdo de um grupo no sistema local dele. Usa as matrizes e os vértices diretamente (sem Box3),
+     assim o resultado não depende de matrizes de mundo nem da pose. */
+  function contentBounds(g) {
+    var mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity], any = false;
+    function walk(o, M) {
+      var p = o.geometry && o.geometry.attributes && o.geometry.attributes.position, i, n, x, y, z, X, Y, Z;
+      if (p && p.array) {
+        n = p.count || Math.floor(p.array.length / 3);
+        for (i = 0; i < n; i++) {
+          x = p.array[i * 3]; y = p.array[i * 3 + 1]; z = p.array[i * 3 + 2];
+          X = M[0] * x + M[4] * y + M[8] * z + M[12]; Y = M[1] * x + M[5] * y + M[9] * z + M[13]; Z = M[2] * x + M[6] * y + M[10] * z + M[14];
+          if (X < mn[0]) mn[0] = X; if (X > mx[0]) mx[0] = X;
+          if (Y < mn[1]) mn[1] = Y; if (Y > mx[1]) mx[1] = Y;
+          if (Z < mn[2]) mn[2] = Z; if (Z > mx[2]) mx[2] = Z;
+          any = true;
+        }
+      }
+      (o.children || []).forEach(function (c) { var e = local(c); if (e) walk(c, mmul(M, e)); });
+    }
+    function local(c) { if (c.updateMatrix) c.updateMatrix(); return c.matrix && c.matrix.elements && c.matrix.elements.length === 16 ? c.matrix.elements : null; }
+    (g.children || []).forEach(function (c) { var e = local(c); if (e) walk(c, e.slice()); });
+    return any ? { min: mn, max: mx } : null;
+  }
+  /* pivô: o ponto da peça mais próximo da articulação de origem (onde ela se prende). A parte cresce a partir dali e a conexão fica parada.
+     Cabeça: base da caixa (o pescoço fica no lugar). Se a articulação está dentro da peça (mãos, cabelo, armas), o pivô é a própria articulação. */
+  function pivotFor(slot, b) {
+    if (!b) return [0, 0, 0];
+    if (slot === "head") return [(b.min[0] + b.max[0]) / 2, b.min[1], (b.min[2] + b.max[2]) / 2];
+    return [0, 1, 2].map(function (k) { return Math.min(b.max[k], Math.max(b.min[k], 0)); });
+  }
+  /*EDITMATH-END*/
+  var JOINT_ROT = { head: ["head"], torso: ["spine"], arms: ["armL", "armR", "arm2L", "arm2R", "arm3L", "arm3R"], legs: ["thighL", "thighR"], hands: ["handL", "handR", "hand2L", "hand2R", "hand3L", "hand3R"], feet: ["footL", "footR"] };
+  var LENGTH_BY_BONES = { arms: 1, legs: 1 };   // comprimento vem das medidas (ossos), não de esticar a malha
+  function groupScale(slot, q) {
+    var f = function (v) { return Math.min(4, Math.max(0.2, v)); };
+    return [f(q.s * q.w * q.x), LENGTH_BY_BONES[slot] ? 1 : f(q.s * q.l * q.y), f(q.s * q.w * q.z)];
+  }
+  function tintGroup(g, hex) {
+    g.traverse(function (o) {
+      if (!o.isMesh || !o.material) return;
+      var m = Array.isArray(o.material) ? o.material : [o.material];
+      var cl = m.map(function (mt) { if (!mt.color || !mt.clone || !mt.color.set) return mt; var k = mt.clone(); k.color.set(hex); return k; });
+      o.material = Array.isArray(o.material) ? cl : cl[0];
+    });
+  }
+  /* rotação das partes articuladas: entra na pose de repouso da articulação, e os filhos seguem pela hierarquia */
+  function applyEditRotations(c) {
+    Object.keys(JOINT_ROT).forEach(function (slot) {
+      var q = C.scaleOf(c, slot);
+      if (!q.rx && !q.ry && !q.rz) return;
+      JOINT_ROT[slot].forEach(function (name) {
+        if (!joints[name]) return;
+        var m = /R$/.test(name) ? -1 : 1, r = rest[name] || [0, 0, 0];
+        rest[name] = [r[0] + q.rx, r[1] + m * q.ry, r[2] + m * q.rz];
+      });
+    });
   }
   function applySlotScales(c, D) {
     Object.keys(slotGroups).forEach(function (k) {
-      var g = slotGroups[k], slot = g.userData.slot, A = slotAnchor(slot, g.userData.owner, D);
-      var sc = (c.scales && c.scales[slot]) || { s: 1, w: 1 };
-      g.position.copy(A);
-      g.children.forEach(function (o) { o.position.sub(A); });
-      g.scale.set(sc.s * sc.w, sc.s, sc.s * sc.w);
+      var g = slotGroups[k], slot = g.userData.slot, q = C.scaleOf(c, slot), A = pivotFor(slot, contentBounds(g)), f = groupScale(slot, q);
+      g.position.set(A[0], A[1], A[2]);
+      g.children.forEach(function (o) { o.position.x -= A[0]; o.position.y -= A[1]; o.position.z -= A[2]; });
+      g.scale.set(f[0], f[1], f[2]);
+      if (!JOINT_ROT[slot] && (q.rx || q.ry || q.rz)) g.rotation.set(q.rx * DEG, q.ry * DEG, q.rz * DEG);
+      if (q.color) tintGroup(g, q.color);
     });
     slotGroups = {};
+    applyEditRotations(c);
   }
 
   /* ----- pose e animação ----- */
@@ -2802,7 +2888,7 @@ button, select, input { font: inherit; color: inherit; }
   }
 
   /* ---------- interface ---------- */
-  var TABS = [["base", "Base"], ["rosto", "Rosto"], ["corpo", "Corpo"], ["roupas", "Roupas"], ["itens", "Itens"], ["dimensionar", "Dimensionar"], ["cores", "Cores"], ["animar", "Animar"], ["salvar", "Salvar"]];
+  var TABS = [["base", "Base"], ["rosto", "Rosto"], ["corpo", "Corpo"], ["roupas", "Roupas"], ["itens", "Itens"], ["dimensionar", "Editar"], ["cores", "Cores"], ["animar", "Animar"], ["salvar", "Salvar"]];
   var SECTIONS = [
     ["sec-base-parts", "slots", ["build", "head", "torso", "arms", "legs", "hands", "feet"]],
     ["sec-base-size", "params", ["height"]],
@@ -2974,6 +3060,8 @@ button, select, input { font: inherit; color: inherit; }
     $("undo").addEventListener("click", undo);
     $("random").addEventListener("click", function () { commit(C.randomize(Math.floor(Math.random() * 1e9)), []); });
     $("dim-reset").addEventListener("click", function () { var n = JSON.parse(JSON.stringify(ch)); n.scales = {}; commit(n, []); });
+    $("edit-reset").addEventListener("click", function () { commit(C.resetScale(ch, editSel), []); });
+    $("edit-part").addEventListener("change", function () { editSel = $("edit-part").value; store("forja.editparte", editSel); dimKey = null; renderDim(); });
     $("sockets").addEventListener("click", function () {
       showSockets = !showSockets;
       this.setAttribute("aria-pressed", String(showSockets));
@@ -3014,46 +3102,71 @@ button, select, input { font: inherit; color: inherit; }
     built = true;
   }
 
-  var dimKey = null, dimRefs = {};
+  var dimKey = null, dimRefs = {}, editSel = store("forja.editparte") || "head";
+  var EDIT_CORE = ["head", "torso", "arms", "legs"];
+  /* partes que existem agora: o corpo (cabeça, tronco, braços, pernas) e tudo que está equipado */
+  function editableNow() {
+    return C.EDITABLE.filter(function (sl) { return EDIT_CORE.indexOf(sl) !== -1 || (ch.parts[sl] !== "nenhum" && ch.parts[sl] !== "nenhuma"); });
+  }
+  var EDIT_FIELDS = [["s", "Tamanho (proporcional)", 0.4, 2.5, 0.01, "%"], ["w", "Largura", 0.4, 2.5, 0.01, "%"], ["l", "Comprimento", 0.4, 2.5, 0.01, "%"],
+    ["x", "Eixo X", 0.4, 2.5, 0.01, "%"], ["y", "Eixo Y", 0.4, 2.5, 0.01, "%"], ["z", "Eixo Z", 0.4, 2.5, 0.01, "%"],
+    ["rx", "Rotação X", -180, 180, 1, "°"], ["ry", "Rotação Y", -180, 180, 1, "°"], ["rz", "Rotação Z", -180, 180, 1, "°"]];
+  function editText(k, v, unit) { return unit === "%" ? Math.round(v * 100) + "%" : Math.round(v) + "°"; }
   function renderDim() {
-    var box = $("sec-dim"), i;
-    var list = C.SCALABLE.filter(function (sl) { return ch.parts[sl] !== "nenhum" && ch.parts[sl] !== "nenhuma"; });
-    var key = list.map(function (sl) { return sl + ":" + ch.parts[sl]; }).join("|");
+    var box = $("sec-dim"), sel = $("edit-part"), list = editableNow();
+    if (list.indexOf(editSel) === -1) editSel = list[0] || "head";
+    var key = list.join("|") + "#" + editSel + "#" + list.map(function (sl) { return sl + ":" + ch.parts[sl]; }).join("|");
     if (key !== dimKey) {
-      dimKey = key; dimRefs = {}; box.textContent = "";
-      if (!list.length) {
-        var em = document.createElement("p");
-        em.className = "hint"; em.textContent = "Nenhuma peça equipada. Escolha peças nas abas Rosto, Roupas e Itens.";
-        box.appendChild(em);
-      }
+      dimKey = key; dimRefs = {}; box.textContent = ""; sel.textContent = "";
       list.forEach(function (sl) {
-        var hd = document.createElement("p"), cur = C.options(sl).filter(function (o) { return o.id === ch.parts[sl]; })[0];
-        hd.className = "hint"; hd.textContent = C.SLOT_LABELS[sl] + ": " + (cur ? cur.label : "");
-        box.appendChild(hd);
-        [["s", "Tamanho"], ["w", "Largura"]].forEach(function (kk) {
-          var row = document.createElement("div"), lab = document.createElement("label"), out = document.createElement("output"), inp = document.createElement("input");
-          row.className = "row";
-          inp.type = "range"; inp.min = 0.4; inp.max = 2.5; inp.step = 0.01; inp.id = "d-" + sl + "-" + kk[0];
-          lab.htmlFor = inp.id; lab.textContent = kk[1];
-          inp.addEventListener("input", function () {
-            if (!dirty) { pushHistory(); dirty = true; }
-            ch = C.setScale(ch, sl, kk[0], inp.value);
-            rebuild();
-            out.textContent = Math.round(ch.scales[sl][kk[0]] * 100) + "%";
-          });
-          inp.addEventListener("change", function () { dirty = false; persist(); });
-          row.appendChild(lab); row.appendChild(out); row.appendChild(inp);
-          box.appendChild(row);
-          dimRefs[sl + kk[0]] = { inp: inp, out: out };
+        var o = document.createElement("option"), cur = ch.parts[sl] ? C.options(sl).filter(function (q) { return q.id === ch.parts[sl]; })[0] : null;
+        o.value = sl; o.textContent = C.SLOT_LABELS[sl] + (cur ? " · " + cur.label : "");
+        sel.appendChild(o);
+      });
+      sel.value = editSel;
+      EDIT_FIELDS.forEach(function (f) {
+        var row = document.createElement("div"), lab = document.createElement("label"), out = document.createElement("output"), inp = document.createElement("input");
+        row.className = "row";
+        inp.type = "range"; inp.min = f[2]; inp.max = f[3]; inp.step = f[4]; inp.id = "d-" + f[0];
+        lab.htmlFor = inp.id; lab.textContent = f[1];
+        inp.addEventListener("input", function () {
+          if (!dirty) { pushHistory(); dirty = true; }
+          ch = C.setScale(ch, editSel, f[0], inp.value);
+          rebuild();
+          out.textContent = editText(f[0], C.scaleOf(ch, editSel)[f[0]], f[5]);
         });
+        inp.addEventListener("change", function () { dirty = false; persist(); });
+        row.appendChild(lab); row.appendChild(out); row.appendChild(inp);
+        box.appendChild(row);
+        dimRefs[f[0]] = { inp: inp, out: out, unit: f[5] };
       });
+      // cor própria da parte: só a parte escolhida muda; materiais e texturas ficam, a cor é aplicada por cima
+      var crow = document.createElement("div"), cl = document.createElement("label"), cc = document.createElement("input"), cu = document.createElement("input"), cx = document.createElement("label");
+      crow.className = "row field";
+      cl.htmlFor = "d-color"; cl.textContent = "Cor da parte";
+      cc.type = "color"; cc.id = "d-color";
+      cu.type = "checkbox"; cu.id = "d-color-on";
+      cx.htmlFor = "d-color-on"; cx.appendChild(cu); var cs = document.createElement("span"); cs.textContent = " Usar cor própria nesta parte"; cx.appendChild(cs);
+      cc.addEventListener("input", function () {
+        if (!dirty) { pushHistory(); dirty = true; }
+        cu.checked = true;
+        ch = C.setScale(ch, editSel, "color", cc.value);
+        rebuild();
+      });
+      cc.addEventListener("change", function () { dirty = false; persist(); });
+      cu.addEventListener("change", function () {
+        pushHistory();
+        ch = C.setScale(ch, editSel, "color", cu.checked ? cc.value : null);
+        rebuild(); persist();
+      });
+      crow.appendChild(cl); crow.appendChild(cc);
+      box.appendChild(crow); box.appendChild(cx);
+      dimRefs.color = { inp: cc, on: cu };
     }
-    list.forEach(function (sl) {
-      ["s", "w"].forEach(function (k2) {
-        var v = ch.scales && ch.scales[sl] ? ch.scales[sl][k2] : 1, r = dimRefs[sl + k2];
-        r.inp.value = v; r.out.textContent = Math.round(v * 100) + "%";
-      });
-    });
+    var q = C.scaleOf(ch, editSel);
+    EDIT_FIELDS.forEach(function (f) { var r = dimRefs[f[0]]; r.inp.value = q[f[0]]; r.out.textContent = editText(f[0], q[f[0]], f[5]); });
+    dimRefs.color.on.checked = !!q.color;
+    if (q.color) dimRefs.color.inp.value = q.color;
   }
   var SLOT_TAB = { hands: "base", feet: "base", build: "base", head: "base", torso: "base", arms: "base", legs: "base", hair: "rosto", glasses: "rosto", headgear: "rosto", horns: "rosto",
     top: "roupas", bottom: "roupas", boots: "roupas", gloves: "roupas", cape: "roupas", pauldrons: "roupas", bracers: "roupas", greaves: "roupas", belt: "roupas", necklace: "roupas",

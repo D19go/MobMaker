@@ -2,7 +2,7 @@
      Não usa ch, joints, rebuild() nem as regras de encaixe do modo Personagem. Compartilha só cena, câmera, renderer, luzes e exportador. */
   var FR = window.ForjaFree;
   var FREE_KEY = "forja.free.current", FREE_PROJ = "forja.free.projects";
-  var FREE_TABS = [["pecas", "Peças"], ["catalogo", "Catálogo"], ["escultura", "Escultura"], ["hier", "Hierarquia"], ["props", "Propriedades"], ["proj", "Projeto"]];
+  var FREE_TABS = [["pecas", "Peças"], ["catalogo", "Catálogo"], ["escultura", "Escultura"], ["hier", "Hierarquia"], ["props", "Propriedades"], ["visual", "Visual"], ["proj", "Projeto"]];
   var freeOn = false, freeReady = false, freeDoc = null, freeHist = null, freeRoot = null, freeObjs = {}, freeSel = null,
     freeTC = null, freeBox = null, freeGrid = null, freeTool = "translate", freeSpace = "world", freeSnap = false, freeGridOn = true,
     freeGizmoBusy = false, freeAssets = {}, freeCamSaved = null, charCamSaved = null, freeTabId = "pecas", freeRefs = { tabs: {} };
@@ -274,13 +274,13 @@
     var t = controls ? controls.target : { x: 0, y: 0.9, z: 0 }, n = freeDoc.counter % 5, q = function (v) { return Math.round(v * 100) / 100; };
     return [q(t.x + (n - 2) * 0.15), Math.max(0.3, q(t.y)), q(t.z)];
   }
-  function freeAddPreset(id) { var r = FR.addPreset(freeDoc, id, freeSpawn()); freeCommit(r, r.id); }
-  function freeAddPrim(p) { var r = FR.addPrimitive(freeDoc, p, freeSpawn()); freeCommit(r, r.id); }
+  function freeAddPreset(id) { var r = FR.addPreset(freeDoc, id, freeSpawn()); if (freeCommit(r, r.id)) freeAutoSculpt([r.id]); }
+  function freeAddPrim(p) { var r = FR.addPrimitive(freeDoc, p, freeSpawn()); if (freeCommit(r, r.id)) freeAutoSculpt([r.id]); }
   function freeAddFile(assetId) {
     var a = freeAssets[assetId];
     if (!a) return;
     var r = FR.add(freeDoc, { name: a.name, category: a.category, source: { type: "file", assetId: assetId }, transform: { position: freeSpawn() } });
-    freeCommit(r, r.id);
+    if (freeCommit(r, r.id)) freeAutoSculpt([r.id]);
   }
   function freeDuplicate() { if (freeSel) { var r = FR.duplicate(freeDoc, freeSel); freeCommit(r, r.id); } }
   function freeMirror() { if (freeSel) { var r = FR.mirror(freeDoc, freeSel); freeCommit(r, r.id); } }
@@ -541,6 +541,8 @@
     if (!inst) return;
     var lock = inst.locked;
     $("f-name").value = inst.name;
+    $("f-edit-mesh").hidden = inst.source.type === "group";
+    $("f-edit-mesh").textContent = inst.source.type === "sculpt" ? "Editar malha (aba Escultura)" : "Converter em malha editável";
     $("f-cat-sel").value = inst.category;
     $("f-origin").textContent = inst.source.type === "primitive" ? "Forma: " + FR.PRIMS[inst.source.prim].label + " (editável)" :
       inst.source.type === "group" ? "Grupo vazio: serve para mover várias peças juntas." :
@@ -747,6 +749,36 @@
     if (freeHandles && freeHandles.visible) freeSculptSyncMatrix();
   }
 
+  /* aba Visual: os mesmos controles de estilo gráfico do modo Personagem (estado único, sem sistema paralelo).
+     Mudar o estilo só reconstrói a aparência (materiais, nível de detalhe, resolução): o documento da criatura não muda. */
+  function freeBindVisual() {
+    freeRefs.styleChips = {};
+    [["modern", "Moderno"], ["ps2", "PS2"]].forEach(function (st) {
+      var b = freeEl("button", "chip", st[1]);
+      b.type = "button";
+      b.addEventListener("click", function () { setStyle(st[0]); });
+      $("f-styles").appendChild(b);
+      freeRefs.styleChips[st[0]] = b;
+    });
+    $("f-ps2-scale").addEventListener("input", function () {
+      var v = parseFloat($("f-ps2-scale").value);
+      if (!isFinite(v)) return;
+      ps2Scale = Math.min(0.85, Math.max(0.3, v));
+      resize();
+      syncStyleUI();
+      freeSyncStyle();
+    });
+    $("f-ps2-scale").addEventListener("change", function () { store("forja.ps2escala", String(ps2Scale)); });
+    freeSyncStyle();
+  }
+  function freeSyncStyle() {
+    if (!freeRefs.styleChips) return;
+    Object.keys(freeRefs.styleChips).forEach(function (id) { freeRefs.styleChips[id].setAttribute("aria-pressed", String(visualStyle === id)); });
+    $("f-ps2-opts").hidden = !ps2();
+    $("f-ps2-scale").value = ps2Scale;
+    $("o-f-ps2").textContent = Math.round(ps2Scale * 100) + "%";
+  }
+
   function freeBind() {
     FREE_TABS.forEach(function (t) {
       var b = freeEl("button", "", t[1]);
@@ -761,6 +793,7 @@
       freeRefs.tabs[t[0]] = b;
     });
     freeTab("pecas");
+    freeBindVisual();
     freeBindCatalog();
     freeBindSculpt();
     // catálogo: busca + categoria
@@ -796,6 +829,14 @@
     $("f-color-clear").addEventListener("click", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { color: "" })); });
     $("f-double").addEventListener("change", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { double: $("f-double").checked })); });
     $("f-dup").addEventListener("click", freeDuplicate);
+    $("f-edit-mesh").addEventListener("click", freeEditMesh);
+    ["f-auto-sculpt-p", "f-auto-sculpt-c"].forEach(function (id) {
+      $(id).checked = freeAutoOn();
+      $(id).addEventListener("change", function () {
+        store("forja.autoesculpir", $(id).checked ? "1" : "0");
+        ["f-auto-sculpt-p", "f-auto-sculpt-c"].forEach(function (o) { $(o).checked = $(id).checked; });
+      });
+    });
     $("f-mirror").addEventListener("click", freeMirror);
     $("f-group").addEventListener("click", freeGroup);
     $("f-hide").addEventListener("click", function () { if (freeSel) freeToggle(freeSel, "visible"); });

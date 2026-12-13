@@ -151,6 +151,7 @@
     var r = freeCatAddSteps(freeDoc, freeCatBase, slot, id, tpl, null, freeCatLabelOf(slot, id));
     if (r.error) { toast(r.error); return; }
     freeCommit(FR.combine(r.steps), r.id);
+    freeAutoSculpt(r.steps.map(function (st) { return st.id; }));
   }
   /* corpo completo de uma base: um grupo com o núcleo, cada região e cada peça como instâncias separadas */
   function freeAddBase(baseId) {
@@ -501,9 +502,82 @@
     wrap.appendChild(inp);
     return wrap;
   }
+
+  /* ---------- malha editável para peças prontas ----------
+     Formas básicas, opções do catálogo e arquivos GLB viram um volume "vol" dentro da escultura: o mesmo motor (somar,
+     subtrair, espelhar, escalar, cadeias, ruído) passa a valer para eles. A conversão troca a fonte SÓ desta instância;
+     a biblioteca (lista de peças, catálogo, arquivos) e as outras cópias do mesmo modelo continuam como estavam. */
+  var FREE_DETAIL = { baixo: 24, medio: 36, alto: 48 };
+  function freeAutoOn() { return store("forja.autoesculpir") === "1"; }
+  function freeDetailKey() { var k = store("forja.detalhemalha"); return FREE_DETAIL[k] ? k : "medio"; }
+  function freeConvertible(inst) { return !!inst && inst.source.type !== "sculpt" && inst.source.type !== "group"; }
+  function freeConvertSculpt(id, quiet) {
+    var inst = FR.find(freeDoc, id), obj = freeObjs[id];
+    if (!inst || !obj) return false;
+    if (inst.source.type === "sculpt") { toast("Esta peça já é uma malha editável."); return false; }
+    if (inst.source.type === "group") { toast("Um grupo não tem malha própria: selecione uma peça dentro dele."); return false; }
+    if (inst.locked) { toast("A peça está bloqueada: destrave para converter."); return false; }
+    if (obj.missing) { toast("O arquivo desta peça não está carregado: envie o .glb de novo em Minhas peças."); return false; }
+    var keep = visualStyle, swapped = false, col, res;
+    if (keep === "ps2") { visualStyle = "modern"; freeBuildVisual(inst, obj); swapped = true; }   // converte a forma completa, não a versão simplificada do PS2
+    try {
+      col = FR.sculpt.collectTriangles(obj.visual);
+      res = col.tri.length ? FR.sculpt.fromTriangles(col.tri, { cells: FREE_DETAIL[freeDetailKey()] }) : { error: "Esta peça não tem malha visível para converter." };
+    } catch (e) { res = { error: "Não consegui converter esta peça: " + (e && e.message ? e.message : "erro") }; }
+    if (swapped) { visualStyle = keep; freeBuildVisual(inst, obj); }
+    if (res.error) { toast(res.error); return false; }
+    var ok = freeCommit(FR.update(freeDoc, id, { toSculpt: { src: res.src, color: col.color } }), id);
+    if (ok && !quiet) toast("Malha editável criada. Desfazer volta à peça original. Cores de partes diferentes viram uma só (a dominante).");
+    return ok;
+  }
+  function freeConvertCopy(id) {
+    var inst = FR.find(freeDoc, id);
+    if (!freeConvertible(inst)) { toast(inst && inst.source.type === "sculpt" ? "Esta peça já é uma malha editável." : "Selecione uma peça (não um grupo)."); return false; }
+    var r = FR.duplicate(freeDoc, id);
+    if (!freeCommit(r, r.id)) return false;
+    if (!freeConvertSculpt(r.id, true)) return false;
+    toast("Cópia convertida em malha editável; a peça original continua na cena.");
+    return true;
+  }
+  /* peças recém-adicionadas: converte já na entrada, se a opção estiver ligada (cada uma vira um passo desfazível) */
+  function freeAutoSculpt(ids) {
+    if (!freeAutoOn()) return;
+    var n = 0;
+    (ids || []).forEach(function (id) { var i = FR.find(freeDoc, id); if (freeConvertible(i) && freeConvertSculpt(id, true)) n++; });
+    if (n) toast(n === 1 ? "Peça adicionada como malha editável: use a aba Escultura." : n + " peças adicionadas como malha editável: use a aba Escultura.");
+  }
+  function freeEditMesh() {
+    var inst = freeSel ? FR.find(freeDoc, freeSel) : null;
+    if (!inst) return;
+    if (inst.source.type === "group") { toast("Um grupo não tem malha própria: selecione uma peça dentro dele."); return; }
+    if (inst.source.type === "sculpt" || freeConvertSculpt(freeSel)) freeTab("escultura");
+  }
+  function freeRenderConvert(inst) {
+    var cv = $("f-sculpt-convert");
+    cv.textContent = "";
+    cv.hidden = !freeConvertible(inst);
+    if (cv.hidden) return;
+    var g = freeEl("div", "group"), lock = inst.locked;
+    g.appendChild(freeEl("h2", "", "Converter em malha editável"));
+    g.appendChild(freeEl("p", "hint", "“" + inst.name + "” ainda é uma peça pronta. Convertida, ela passa a ser uma escultura: mova, gire e escale o volume, some e subtraia outros volumes, ponha tentáculos, espelhe e aplique ruído, como em qualquer escultura. Só esta peça muda; a lista de peças e as outras cópias continuam intactas, e Desfazer devolve a original."));
+    var w = freeEl("label", "", "Detalhe da malha"), sel = document.createElement("select");
+    [["baixo", "Baixo (leve)"], ["medio", "Médio"], ["alto", "Alto (pesado)"]].forEach(function (o) { var op = freeEl("option", "", o[1]); op.value = o[0]; sel.appendChild(op); });
+    sel.value = freeDetailKey();
+    sel.addEventListener("change", function () { store("forja.detalhemalha", sel.value); });
+    w.appendChild(sel); g.appendChild(w);
+    var act = freeEl("div", "actions");
+    [["Converter esta peça", function () { if (freeConvertSculpt(inst.id)) freeTab("escultura"); }],
+     ["Converter uma cópia (mantém a original)", function () { if (freeConvertCopy(inst.id)) freeTab("escultura"); }]].forEach(function (a) {
+      var b = freeEl("button", "btn", a[0]); b.type = "button"; b.disabled = lock; b.addEventListener("click", a[1]); act.appendChild(b);
+    });
+    g.appendChild(act);
+    g.appendChild(freeEl("p", "hint", "A malha vira um volume de distâncias com resolução limitada: cantos muito vivos ficam levemente arredondados, a superfície fica cerca de 1% maior, e as cores de partes diferentes viram uma só (a dominante, que você pode trocar em Propriedades)."));
+    cv.appendChild(g);
+  }
   function freeRenderSculpt() {
     var inst = freeSculptInst(), box = $("f-sculpt-edit");
-    $("f-sculpt-none").hidden = !!inst;
+    freeRenderConvert(freeSel ? FR.find(freeDoc, freeSel) : null);
+    $("f-sculpt-none").hidden = !!inst || !$("f-sculpt-convert").hidden;
     box.hidden = !inst;
     if (!inst) { box.textContent = ""; return; }
     box.textContent = "";
@@ -552,7 +626,7 @@
       var li = document.createElement("li"), btn = freeEl("button", "slot");
       btn.type = "button";
       btn.setAttribute("aria-pressed", String(!!(freeSculptSel && freeSculptSel.i === i)));
-      btn.appendChild(freeEl("strong", "", (i + 1) + " · " + SC.TYPES[b.t]));
+      btn.appendChild(freeEl("strong", "", (i + 1) + " · " + (b.t === "vol" ? "Malha convertida" : SC.TYPES[b.t])));
       btn.appendChild(freeEl("span", "", (b.op === "sub" ? "subtrai" : "soma") + " · (" + b.a.map(function (v) { return Math.round(v * 100) / 100; }).join(", ") + ")"));
       btn.addEventListener("click", function () { freeSculptSelect({ i: i, p: "a" }); });
       li.appendChild(btn); ul.appendChild(li);
@@ -581,7 +655,8 @@
         s.value = cur; s.disabled = lock; s.addEventListener("change", function () { fn(s.value); }); w.appendChild(s); return w;
       }
       var r0 = freeEl("div", "fnum");
-      r0.appendChild(sel2("Forma", SC.TYPES, b.t, function (v) { patch({ t: v }); }));
+      if (b.t === "vol") r0.appendChild(freeEl("p", "hint", "Malha convertida de uma peça pronta. Escala 1 = tamanho original."));
+      else r0.appendChild(sel2("Forma", SC.TYPES, b.t, function (v) { patch({ t: v }); }));
       r0.appendChild(sel2("Operação", SC.OPS, b.op, function (v) { patch({ op: v }); }));
       r0.appendChild(freeNumField("Suavidade", b.k, 0.01, 0, SC.LIMITS.kMax, function (v) { patch({ k: v }); }));
       g2.appendChild(r0);
@@ -602,7 +677,7 @@
         rc.appendChild(freeNumField("Raio em B", b.rb, 0.005, SC.LIMITS.radMin, SC.LIMITS.radMax, function (v) { patch({ rb: v }); }));
         g2.appendChild(rc);
       } else {
-        vec3Row(b.t === "box" ? "Meia-medida X, Y, Z (m)" : "Raios X, Y, Z (m)", "r");
+        vec3Row(b.t === "vol" ? "Escala X, Y, Z (1 = original)" : b.t === "box" ? "Meia-medida X, Y, Z (m)" : "Raios X, Y, Z (m)", "r");
         vec3Row("Rotação (graus)", "rot");
         if (b.t === "box") g2.appendChild(freeNumField("Arredondamento", b.rd, 0.01, 0, SC.LIMITS.radMax, function (v) { patch({ rd: v }); }));
       }
