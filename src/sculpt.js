@@ -384,6 +384,33 @@
     return { src: src, info: r };
   }
 
+  // ajusta a quantidade de pontos de uma malha convertida: reamostra o campo de distância numa grade nova que cobre o
+  // mesmo contorno. Mais pontos suavizam e permitem detalhe futuro; menos pontos deixam a malha leve (perde detalhe).
+  // cells: pontos no maior eixo. Devolve a fonte nova, ou { error }.
+  function volRedetail(src, idx, cells) {
+    var n = clean(src), b = n.blobs[idx];
+    if (!b || b.t !== "vol") return { error: "Só uma malha convertida tem pontos para ajustar." };
+    var V = volDecode(b.vol);
+    if (!V) return { error: "A malha convertida está corrompida." };
+    var M = Math.round(num(cells, 16, 96, 36));
+    var ext = Math.max((V.nx - 1) * V.h, (V.ny - 1) * V.h, (V.nz - 1) * V.h), h2 = ext / (M - 1);
+    var nn = [V.nx, V.ny, V.nz].map(function (c) { return Math.ceil((c - 1) * V.h / h2) + 1; }), N = nn[0] * nn[1] * nn[2];
+    if (N > VOLMAX || nn.some(function (c) { return c > VOLN_MAX; })) return { error: "Malha grande demais para essa quantidade de pontos." };
+    var q = new Int8Array(N), i, j, k, x = 0;
+    for (k = 0; k < nn[2]; k++) for (j = 0; j < nn[1]; j++) for (i = 0; i < nn[0]; i++) {
+      var gx = Math.min(V.nx - 1, i * h2 / V.h), gy = Math.min(V.ny - 1, j * h2 / V.h), gz = Math.min(V.nz - 1, k * h2 / V.h);
+      var val = volSample(V, gx, gy, gz), qv = Math.round(val / h2 * VOLQ);
+      q[x++] = qv > VOLCLAMP ? VOLCLAMP : qv < -VOLCLAMP ? -VOLCLAMP : qv;
+    }
+    var vol = { n: nn, h: Math.round(h2 * 1e6) / 1e6, o: V.o.slice(), d: b64enc(volPack(q, nn[0])) };
+    var blobs = n.blobs.slice();
+    blobs[idx] = cleanBlob(Object.assign({}, b, { vol: vol }));
+    if (blobs[idx].t !== "vol") return { error: "Não consegui guardar a nova quantidade de pontos." };
+    // a grade da superfície acompanha a contagem de pontos: é o que o usuário vê mudar
+    return clean(Object.assign({}, n, { blobs: blobs, res: M }));
+  }
+  function volPoints(src, idx) { var b = clean(src).blobs[idx]; return b && b.t === "vol" ? b.vol.n.slice() : null; }
+
   // ---------- campo de distância ----------
   function rotMatrix(rot) {
     var cx = Math.cos(rot[0] * DEG), sx = Math.sin(rot[0] * DEG), cy = Math.cos(rot[1] * DEG), sy = Math.sin(rot[1] * DEG), cz = Math.cos(rot[2] * DEG), sz = Math.sin(rot[2] * DEG);
@@ -943,7 +970,7 @@
     setChainLock: setChainLock, updateChain: updateChain, setChainPointRadius: setChainPointRadius, removeChain: removeChain, insertChainPoint: insertChainPoint,
     removeChainPoint: removeChainPoint, chainSpec: chainSpec, addChainObj: addChainObj, addChainCurve: addChainCurve, restLengths: restLengths,
     linkResolve: linkResolve, addLink: addLink, removeLink: removeLink, linkableRefs: linkableRefs, refLabel: refLabel, sameRef: sameRef, parentOf: parentOf,
-    volFromTriangles: volFromTriangles, fromTriangles: fromTriangles, collectTriangles: collectTriangles, volDecode: volDecode
+    volRedetail: volRedetail, volPoints: volPoints, volFromTriangles: volFromTriangles, fromTriangles: fromTriangles, collectTriangles: collectTriangles, volDecode: volDecode
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ForjaSculpt = api;

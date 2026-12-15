@@ -662,7 +662,23 @@
         s.value = cur; s.disabled = lock; s.addEventListener("change", function () { fn(s.value); }); w.appendChild(s); return w;
       }
       var r0 = freeEl("div", "fnum");
-      if (b.t === "vol") r0.appendChild(freeEl("p", "hint", "Malha convertida de uma peça pronta. Escala 1 = tamanho original."));
+      if (b.t === "vol") {
+        r0.appendChild(freeEl("p", "hint", "Malha convertida de uma peça pronta. Escala 1 = tamanho original."));
+        var np = FR.sculpt.volPoints(src, sel) || [0, 0, 0], big = Math.max(np[0], np[1], np[2]);
+        r0.appendChild(freeEl("p", "hint", "Pontos da malha: " + np.join(" × ") + ". Menos pontos deixam a peça leve, mas perdem detalhe. Mais pontos só deixam a superfície com grade mais fina: o detalhe perdido na conversão não volta."));
+        var pw = freeEl("label", "", "Pontos (no maior eixo)"), ps = document.createElement("select");
+        [[24, "Baixo (24)"], [36, "Médio (36)"], [48, "Alto (48)"]].forEach(function (o) { var op = document.createElement("option"); op.value = String(o[0]); op.textContent = o[1]; if (o[0] === big) op.selected = true; ps.appendChild(op); });
+        ps.value = String(big);
+        pw.appendChild(ps); r0.appendChild(pw);
+        var pb = freeEl("button", "btn", "Aplicar pontos"); pb.type = "button"; pb.disabled = inst.locked;
+        pb.addEventListener("click", function () {
+          var r = FR.sculpt.volRedetail(src, sel, Number(ps.value));
+          if (r.error) { toast(r.error); return; }
+          commit(r);
+          toast("Malha com " + Number(ps.value) + " pontos no maior eixo.");
+        });
+        r0.appendChild(pb);
+      }
       else r0.appendChild(sel2("Forma", SC.TYPES, b.t, function (v) { patch({ t: v }); }));
       r0.appendChild(sel2("Operação", SC.OPS, b.op, function (v) { patch({ op: v }); }));
       r0.appendChild(freeNumField("Suavidade", b.k, 0.01, 0, SC.LIMITS.kMax, function (v) { patch({ k: v }); }));
