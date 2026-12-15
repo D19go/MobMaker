@@ -64,8 +64,9 @@
     var blobs = (Array.isArray(src.blobs) ? src.blobs : []).slice(0, LIMITS.blobs).map(cleanBlob);
     if (!blobs.length && !chains.length) blobs = [cleanBlob({ t: "sph", r: [0.3, 0.3, 0.3] })];
     var n = src.noise || {};
+    var links = cleanLinks(src.links, blobs, chains);
     return {
-      type: "sculpt", blobs: blobs, chains: chains, res: Math.round(num(src.res, LIMITS.resMin, LIMITS.resMax, 40)), mirror: !!src.mirror,
+      type: "sculpt", blobs: blobs, chains: chains, links: links, res: Math.round(num(src.res, LIMITS.resMin, LIMITS.resMax, 40)), mirror: !!src.mirror,
       noise: { amp: rd(num(n.amp, 0, LIMITS.noiseAmp, 0)), freq: rd(num(n.freq, LIMITS.noiseFreqMin, LIMITS.noiseFreqMax, 8)), seed: Math.round(num(n.seed, 1, 999999, 1)) }
     };
   }
@@ -612,7 +613,11 @@
   // ---------- edição (funções puras que devolvem uma escultura nova) ----------
   function withBlobs(src, fn) { var n = clean(src); fn(n.blobs); return clean(n); }
   function addBlob(src, spec) { return withBlobs(src, function (bl) { if (bl.length < LIMITS.blobs) bl.push(cleanBlob(spec)); }); }
-  function removeBlob(src, i) { var hasCh = clean(src).chains.length > 0; return withBlobs(src, function (bl) { if ((bl.length > 1 || hasCh) && i >= 0 && i < bl.length) bl.splice(i, 1); }); }
+  function removeBlob(src, i) {
+    var before = clean(src), hasCh = before.chains.length > 0;
+    var out = withBlobs(Object.assign({}, before, { links: [] }), function (bl) { if ((bl.length > 1 || hasCh) && i >= 0 && i < bl.length) bl.splice(i, 1); });
+    return withLinks(before, out, function (r) { if (r.b === undefined) return r; if (r.b === i) return null; return r.b > i ? { b: r.b - 1 } : r; });
+  }
   function updateBlob(src, i, patch) {
     return withBlobs(src, function (bl) { if (i >= 0 && i < bl.length) bl[i] = cleanBlob(Object.assign({}, bl[i], patch)); });
   }
@@ -778,17 +783,115 @@
   function setChainLock(src, ci, k, on) { return withChain(src, ci, function (c) { var x = clone(c); if (x.pts[k]) x.pts[k].lock = !!on; return x; }); }
   function updateChain(src, ci, patch) { return withChain(src, ci, function (c) { return Object.assign({}, c, patch); }); }
   function setChainPointRadius(src, ci, k, r) { return withChain(src, ci, function (c) { var x = clone(c); if (x.pts[k]) x.pts[k].r = r; return x; }); }
-  function removeChain(src, ci) { var nn = clean(src); if (!nn.blobs.length && nn.chains.length <= 1) return nn; return withChain(src, ci, function () { return null; }); }
+  function removeChain(src, ci) {
+    var nn = clean(src); if (!nn.blobs.length && nn.chains.length <= 1) return nn;
+    var out = withChain(Object.assign({}, nn, { links: [] }), ci, function () { return null; });
+    return withLinks(nn, out, function (r) { if (r.b !== undefined) return r; if (r.c === ci) return null; return r.c > ci ? { c: r.c - 1, k: r.k } : r; });
+  }
   function insertChainPoint(src, ci, k) {
-    return withChain(src, ci, function (c) {
+    var before = clean(src);
+    var out = withChain(Object.assign({}, before, { links: [] }), ci, function (c) {
       if (c.pts.length >= LIMITS.chainPtsMax || k < 0 || k >= c.pts.length - 1) return c;
       var x = clone(c), a = x.pts[k], b = x.pts[k + 1];
       x.pts.splice(k + 1, 0, { p: [(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2, (a.p[2] + b.p[2]) / 2], r: (a.r + b.r) / 2, lock: false });
       return x;
     });
+    return withLinks(before, out, function (r) { return r.c === ci && r.k > k ? { c: ci, k: r.k + 1 } : r; });
   }
   function removeChainPoint(src, ci, k) {
-    return withChain(src, ci, function (c) { if (c.pts.length <= LIMITS.chainPtsMin || k < 0 || k >= c.pts.length) return c; var x = clone(c); x.pts.splice(k, 1); return x; });
+    var before = clean(src);
+    var out = withChain(Object.assign({}, before, { links: [] }), ci, function (c) { if (c.pts.length <= LIMITS.chainPtsMin || k < 0 || k >= c.pts.length) return c; var x = clone(c); x.pts.splice(k, 1); return x; });
+    return withLinks(before, out, function (r) {
+      if (r.b !== undefined || r.c !== ci) return r;
+      if (r.k === k) return null;
+      return r.k > k ? { c: ci, k: r.k - 1 } : r;
+    });
+  }
+
+  // ---------- ligações entre pontos ("vínculos") ----------
+  // Um vínculo faz o ponto FILHO seguir o PAI. Guarda o deslocamento (off) entre os dois, então:
+  //  - "junta": o filho mantém a posição que já tinha em relação ao pai;
+  //  - "trava": o filho é levado para cima do pai (off = 0) e segue dele.
+  // Um ponto pode ser filho de no máximo um pai, e não há ciclos. Pontos: volume (centro, ref {b}) ou ponto de
+  // cadeia (ref {c, k}). Mover o pai move o filho; mover o filho altera o deslocamento guardado. Filho de cadeia:
+  // a cadeia inteira é transladada, então a forma não muda (rotação de trecho não está incluída).
+  var LINKS_MAX = 32;
+  function refOk(r, nb, chains) {
+    if (!r || typeof r !== "object") return false;
+    if (r.b !== undefined) return Number.isInteger(r.b) && r.b >= 0 && r.b < nb;
+    if (Number.isInteger(r.c) && Number.isInteger(r.k) && r.c >= 0 && r.c < chains.length) return r.k >= 0 && r.k < chains[r.c].pts.length;
+    return false;
+  }
+  function sameRef(a, b) { return !!a && !!b && a.b === b.b && a.c === b.c && a.k === b.k; }
+  function refPos(src, r) { return r.b !== undefined ? src.blobs[r.b].a : src.chains[r.c].pts[r.k].p; }
+  function refLabel(r) { return r.b !== undefined ? "Volume " + (r.b + 1) + " · centro" : "Cadeia " + (r.c + 1) + " · ponto " + (r.k + 1) + (r.k === 0 ? " (base)" : ""); }
+  function parentOf(links, r) { for (var i = 0; i < links.length; i++) if (sameRef(links[i].c, r)) return links[i]; return null; }
+  function cleanLinks(raw, blobs, chains) {
+    var out = [];
+    if (!Array.isArray(raw)) return out;
+    raw.slice(0, LINKS_MAX * 2).forEach(function (l) {
+      if (!l || typeof l !== "object" || !refOk(l.p, blobs.length, chains) || !refOk(l.c, blobs.length, chains)) return;
+      if (sameRef(l.p, l.c) || parentOf(out, l.c)) return;
+      var off = Array.isArray(l.off) && l.off.length === 3 ? l.off.map(function (v) { var x = Number(v); return isFinite(x) ? Math.max(-LIMITS.pos * 2, Math.min(LIMITS.pos * 2, Math.round(x * 1e6) / 1e6)) : 0; }) : [0, 0, 0];
+      // ciclo: subir a partir do pai não pode chegar ao filho
+      var cur = l.p, steps = 0, cycle = false;
+      while (cur && steps++ <= out.length + 1) { if (sameRef(cur, l.c)) { cycle = true; break; } var up = parentOf(out, cur); cur = up ? up.p : null; }
+      if (cycle || out.length >= LINKS_MAX) return;
+      out.push({ p: { b: l.p.b, c: l.p.c, k: l.p.k }, c: { b: l.c.b, c: l.c.c, k: l.c.k }, off: off });
+    });
+    // remove campos nulos (volume: sem c/k; cadeia: sem b)
+    return out.map(function (l) { return { p: cleanRef(l.p), c: cleanRef(l.c), off: l.off }; });
+  }
+  function cleanRef(r) { return r.b !== undefined ? { b: r.b } : { c: r.c, k: r.k }; }
+  // reescreve as referências dos vínculos (usado quando volumes/pontos são removidos ou inseridos); null apaga o vínculo
+  // muda a estrutura (volumes/pontos) e reaplica os vínculos: as referências são traduzidas com base na estrutura ANTIGA
+  // (before) e validadas na NOVA (out). Sem mudança de estrutura, os vínculos ficam como estavam.
+  function structKey(n) { return n.blobs.length + "|" + n.chains.map(function (c) { return c.pts.length; }).join(","); }
+  function withLinks(before, out, map) {
+    if (structKey(before) === structKey(out)) return clean(Object.assign({}, out, { links: before.links }));
+    var links = [];
+    before.links.forEach(function (l) { var p = map(l.p), c = map(l.c); if (p && c) links.push({ p: p, c: c, off: l.off }); });
+    return clean(Object.assign({}, out, { links: links }));
+  }
+  function moveRefTo(src, r, target) {
+    if (r.b !== undefined) { src.blobs[r.b].a = target.slice(); return; }
+    var pts = src.chains[r.c].pts, cur = pts[r.k].p, d = v3sub(target, cur), i;
+    for (i = 0; i < pts.length; i++) pts[i].p = [pts[i].p[0] + d[0], pts[i].p[1] + d[1], pts[i].p[2] + d[2]];
+  }
+  // aplica os vínculos depois de uma alteração. userRef: o ponto que o usuário está mexendo (pode ser nulo).
+  function linkResolve(src, userRef) {
+    var n = clean(src);
+    if (!n.links.length) return n;
+    if (userRef) n.links.forEach(function (l) { if (sameRef(l.c, userRef) && !sameRef(l.p, userRef)) l.off = v3sub(refPos(n, l.c), refPos(n, l.p)); });
+    var it, changed = true;
+    for (it = 0; it <= n.links.length && changed; it++) {
+      changed = false;
+      n.links.forEach(function (l) {
+        var target = [refPos(n, l.p)[0] + l.off[0], refPos(n, l.p)[1] + l.off[1], refPos(n, l.p)[2] + l.off[2]], cur = refPos(n, l.c);
+        if (v3len(v3sub(target, cur)) > 1e-7) { moveRefTo(n, l.c, target); changed = true; }
+      });
+    }
+    return clean(n);
+  }
+  // cria o vínculo: child (o ponto selecionado) passa a seguir parent
+  function addLink(src, parent, child, mode) {
+    var n = clean(src);
+    if (!refOk(parent, n.blobs.length, n.chains) || !refOk(child, n.blobs.length, n.chains)) return n;
+    if (sameRef(parent, child) || parentOf(n.links, child) || n.links.length >= LINKS_MAX) return n;
+    var cur = parent, steps = 0;
+    while (cur && steps++ <= n.links.length + 1) { if (sameRef(cur, child)) return n; var up = parentOf(n.links, cur); cur = up ? up.p : null; }
+    var off = v3sub(refPos(n, child), refPos(n, parent));
+    if (mode === "trava") { moveRefTo(n, child, refPos(n, parent)); off = [0, 0, 0]; }
+    n.links.push({ p: cleanRef(parent), c: cleanRef(child), off: off.map(function (v) { return Math.round(v * 1e6) / 1e6; }) });
+    return clean(n);
+  }
+  function removeLink(src, i) { var n = clean(src); if (i >= 0 && i < n.links.length) n.links.splice(i, 1); return clean(n); }
+  // todos os pontos que podem receber ou dar um vínculo (volumes e pontos de cadeia)
+  function linkableRefs(src) {
+    var n = clean(src), out = [], i, j;
+    n.blobs.forEach(function (b, bi) { out.push({ ref: { b: bi }, label: refLabel({ b: bi }) }); });
+    n.chains.forEach(function (c, ci) { for (j = 0; j < c.pts.length; j++) out.push({ ref: { c: ci, k: j }, label: refLabel({ c: ci, k: j }) }); });
+    return out;
   }
   // cadeia curva (mesma geometria do antigo chain(), agora como pontos ligados)
   function chainSpec(from, dir, len, r0, r1, segs, bend, k) {
@@ -839,6 +942,7 @@
     cleanChain: cleanChain, chainMove: chainMove, chainMoveSmooth: chainMoveSmooth, chainRotate: chainRotate, moveChainPoint: moveChainPoint, rotateChainPoint: rotateChainPoint,
     setChainLock: setChainLock, updateChain: updateChain, setChainPointRadius: setChainPointRadius, removeChain: removeChain, insertChainPoint: insertChainPoint,
     removeChainPoint: removeChainPoint, chainSpec: chainSpec, addChainObj: addChainObj, addChainCurve: addChainCurve, restLengths: restLengths,
+    linkResolve: linkResolve, addLink: addLink, removeLink: removeLink, linkableRefs: linkableRefs, refLabel: refLabel, sameRef: sameRef, parentOf: parentOf,
     volFromTriangles: volFromTriangles, fromTriangles: fromTriangles, collectTriangles: collectTriangles, volDecode: volDecode
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

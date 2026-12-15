@@ -9,6 +9,7 @@ Dois modos no mesmo editor:
   - **Catálogo**: todas as opções do criador de personagem (cabeças, troncos, braços, pernas, mãos, pés, cabelo, roupas, armaduras, asas, caudas, armas…) viram peças soltas; as bases (Humano, Lupino, Orc…) entram como grupos de peças independentes.
   - **Escultura orgânica**: volumes (elipsoide, cápsula afilada, caixa arredondada) que somam ou subtraem com união suave, espelho em X, ruído e alças no palco. A malha é refeita ao editar (surface nets sobre campo de distância, normais suaves).
   - **Malha editável para qualquer peça**: formas básicas, peças prontas, opções do catálogo e GLBs próprios podem ser convertidos em escultura (botão em Propriedades e na aba Escultura, ou a opção "Adicionar já como malha editável" em Peças e Catálogo). A peça vira um volume de distâncias (`vol`) dentro do mesmo motor de escultura, então soma, subtração, espelho, escala, tentáculos e ruído valem para ela. Só a instância escolhida muda; o item da biblioteca e as outras cópias continuam originais, e Desfazer devolve a peça. Limites: resolução finita (cantos muito vivos ficam levemente arredondados, superfície cerca de 1% maior) e as cores de partes diferentes viram uma só (a dominante).
+  - **Ligações entre pontos**: em volumes e pontos de cadeia (ex.: base de um tentáculo), o painel "Ligações" permite **Juntar** (o ponto segue o destino mantendo a distância atual) ou **Travar** (o ponto é levado ao destino e fica preso nele). Mover o destino move o filho; mover o filho atualiza a distância guardada. Cada ponto tem no máximo um pai, sem ciclos. Vale para peças convertidas em malha editável, catálogo incluído.
   - **Aba Visual**: estilo Moderno/PS2 e resolução interna do PS2 também dentro do Criador Livre (mesma configuração do modo Personagem; só muda a aparência, não a geometria do projeto).
 
 ### Configurações, importação e exportação
@@ -88,6 +89,7 @@ Com os quatro segredos, o workflow também compila, alinha (`zipalign`) e assina
 ## Limites conhecidos
 
 - O estilo e o gizmo foram testados com Three.js simulado, não em dispositivo real. Teste o APK num celular antes de distribuir.
+- Ligações entre pontos não incluem rotação: um tentáculo preso ao corpo acompanha em translação (a forma se preserva), mas não gira junto quando o corpo gira. Peças do Criador Livre que ainda não foram convertidas em malha não recebem ligações de ponto; use a hierarquia ("Dentro de") para elas.
 - Não há edição de vértice a vértice: a malha editável é um volume de distâncias (resolução limitada) que se esculpe com os volumes da escultura, não uma malha de triângulos original. Pinceladas de inflar/alisar na superfície e seleção múltipla ainda não existem.
 - Rotação da tela, seletor de pasta do Android (SAF) e a caixa Salvar como do Windows foram escritos e testados com simulações; só o CI compila o plugin Java, e a verificação real é num aparelho e num Windows.
 - GLBs com esqueleto entram no Criador Livre como malha estática na pose de repouso.

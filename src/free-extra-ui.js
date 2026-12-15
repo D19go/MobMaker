@@ -443,7 +443,13 @@
     }
     return FR.sculpt.updateBlob(src, d.i, patch);
   }
-  function freeSculptCommit(inst, src) { return freeCommit(FR.update(freeDoc, inst.id, { sculpt: src })); }
+  // ponto selecionado no palco, na forma usada pelos vínculos ({b} volume, {c,k} ponto de cadeia)
+  function freeSelRef(sel) { if (!sel) return null; if (sel.i !== undefined) return { b: sel.i }; if (sel.c !== undefined) return { c: sel.c, k: sel.k }; return null; }
+  // toda alteração passa pelos vínculos: o ponto que o usuário mexe é o da seleção (ou o informado)
+  function freeSculptCommit(inst, src, ref) {
+    var fixed = FR.sculpt.linkResolve(src, ref === undefined ? freeSelRef(freeSculptSel) : ref);
+    return freeCommit(FR.update(freeDoc, inst.id, { sculpt: fixed }));
+  }
   /* ---- arrasto: estado próprio, com número de série; nada de fechar sobre instância/alça antigas ---- */
   function freeSculptDragBegin() {
     var inst = freeSculptInst();
@@ -470,6 +476,7 @@
     var src;
     if (freeIsChainSel(d.sel)) { src = freeSculptChainFromHandle(d, h); freeSculptUpdateHandles(src, h); }
     else src = freeSculptFromHandle(inst, h);
+    src = FR.sculpt.linkResolve(src, freeSelRef(d.sel));
     d.src = src;
     if (freeSculptRaf) return;
     var tok = d.token;
@@ -489,7 +496,7 @@
     if (freeSculptRaf) { (typeof cancelAnimationFrame === "function" && cancelAnimationFrame(freeSculptRaf)); freeSculptRaf = 0; }
     var inst = freeSculptInst();
     if (!d || !inst || inst.id !== d.id) return false;
-    if (d.src) freeSculptCommit(inst, d.src);
+    if (d.src) freeSculptCommit(inst, d.src, freeSelRef(d.sel));
     return true;
   }
 
@@ -691,6 +698,7 @@
       });
       g2.appendChild(act);
       box.appendChild(g2);
+      freeRenderLinks(box, inst, src, { b: sel }, commit);
     }
   }
   /* painel da cadeia selecionada: pontos, trava, raio, inserir/remover */
@@ -740,6 +748,46 @@
     });
     g.appendChild(act);
     g.appendChild(freeEl("p", "hint", "Mover (W): o ponto arrasta os vizinhos em cadeia, mantendo as distâncias. Girar (E): o trecho depois do ponto gira junto, como uma articulação. Escalar (R): muda o raio do ponto. Travar (L) deixa o ponto como âncora até destravar."));
+    box.appendChild(g);
+    freeRenderLinks(box, inst, src, { c: ci, k: k }, commit);
+  }
+  /* vínculos: o ponto selecionado passa a seguir o destino. Juntar mantém a distância atual; Travar encaixa no destino. */
+  function freeRenderLinks(box, inst, src, ref, commit) {
+    var SC = FR.sculpt, lock = inst.locked, g = freeEl("div", "group");
+    g.appendChild(freeEl("h2", "", "Ligações"));
+    g.appendChild(freeEl("p", "hint", "Ligue este ponto a outro para que eles andem juntos. Quando o destino mexer, este ponto segue. Quando você mexer neste ponto, a distância guardada muda."));
+    var parent = SC.parentOf(src.links, ref);
+    if (parent) g.appendChild(freeEl("p", "hint", "Este ponto segue " + SC.refLabel(parent.p) + ". Desfaça a ligação para ligá-lo a outro ponto."));
+    var cands = SC.linkableRefs(src).filter(function (o) { return !SC.sameRef(o.ref, ref); });
+    if (cands.length && !parent) {
+      var w = freeEl("label", "", "Ligar a");
+      var sel = document.createElement("select");
+      cands.forEach(function (o, i) { var op = document.createElement("option"); op.value = String(i); op.textContent = o.label; sel.appendChild(op); });
+      w.appendChild(sel); g.appendChild(w);
+      var act = freeEl("div", "actions");
+      [["Juntar (mantém a distância)", "junta"], ["Travar (encaixa no destino)", "trava"]].forEach(function (a) {
+        var b = freeEl("button", "btn", a[0]); b.type = "button"; b.disabled = lock;
+        b.addEventListener("click", function () {
+          var dest = cands[Number(sel.value)];
+          if (!dest) return;
+          var next = SC.addLink(src, dest.ref, ref, a[1]);
+          if (next.links.length === src.links.length) { toast("Não dá para ligar: o destino já segue este ponto (ciclo) ou o limite de ligações foi atingido."); return; }
+          commit(next, ref);
+          toast(a[1] === "trava" ? "Ponto encaixado e travado no destino." : "Pontos juntos: eles se movem como uma peça só.");
+        });
+        act.appendChild(b);
+      });
+      g.appendChild(act);
+    }
+    var mine = src.links.map(function (l, i) { return { l: l, i: i }; }).filter(function (o) { return SC.sameRef(o.l.c, ref) || SC.sameRef(o.l.p, ref); });
+    if (!mine.length) g.appendChild(freeEl("span", "hint", "Nenhuma ligação neste ponto."));
+    mine.forEach(function (o) {
+      var row = freeEl("div", "actions"), other = SC.sameRef(o.l.c, ref) ? o.l.p : o.l.c, dist = Math.sqrt(o.l.off[0] * o.l.off[0] + o.l.off[1] * o.l.off[1] + o.l.off[2] * o.l.off[2]);
+      row.appendChild(freeEl("span", "", (SC.sameRef(o.l.c, ref) ? "Segue " : "Seguido por ") + SC.refLabel(other) + " · " + dist.toFixed(2) + " m"));
+      var un = freeEl("button", "btn", "Desfazer ligação"); un.type = "button"; un.disabled = lock;
+      un.addEventListener("click", function () { commit(SC.removeLink(src, o.i), ref); });
+      row.appendChild(un); g.appendChild(row);
+    });
     box.appendChild(g);
   }
   function freeBindSculpt() {
