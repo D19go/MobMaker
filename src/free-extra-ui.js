@@ -793,6 +793,18 @@
         });
         act.appendChild(b);
       });
+      var mb = freeEl("button", "btn", "Mesclar (vira um ponto só)"); mb.type = "button"; mb.disabled = lock;
+      mb.addEventListener("click", function () {
+        var dest = cands[Number(sel.value)];
+        if (!dest) return;
+        var next = SC.mergePoints(src, ref, dest.ref);
+        if (next.error) { toast(next.error); return; }
+        var nr = SC.mergedRef(ref, dest.ref);
+        freeSculptSel = { c: nr.c, k: nr.k };
+        commit(next, null);
+        toast("Pontos mesclados: o destino ficou no lugar dele e o outro sumiu.");
+      });
+      act.appendChild(mb);
       g.appendChild(act);
     }
     var mine = src.links.map(function (l, i) { return { l: l, i: i }; }).filter(function (o) { return SC.sameRef(o.l.c, ref) || SC.sameRef(o.l.p, ref); });

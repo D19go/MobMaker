@@ -843,6 +843,27 @@
   // cadeia (ref {c, k}). Mover o pai move o filho; mover o filho altera o deslocamento guardado. Filho de cadeia:
   // a cadeia inteira é transladada, então a forma não muda (rotação de trecho não está incluída).
   var LINKS_MAX = 32;
+  // Mesclar: dois pontos de cadeia viram um só. O ponto "b" (destino) fica na posição dele; o ponto "a" some.
+  // Ligações que apontavam para "a" passam a apontar para "b". Função própria: não mexe em posições além da remoção.
+  function mergePoints(src, a, b) {
+    var n = clean(src);
+    if (!a || !b || a.b !== undefined || b.b !== undefined || a.c === undefined || b.c === undefined) return { error: "Mesclar vale só para pontos de cadeia." };
+    if (sameRef(a, b)) return { error: "Escolha dois pontos diferentes." };
+    var ca = n.chains[a.c], cb = n.chains[b.c];
+    if (!ca || !cb || !ca.pts[a.k] || !cb.pts[b.k]) return { error: "Algum dos pontos não existe mais." };
+    if (ca.pts.length <= LIMITS.chainPtsMin) return { error: "A cadeia do ponto que some já tem o mínimo de pontos." };
+    if (parentOf(n.links, a) && parentOf(n.links, b)) return { error: "Os dois pontos já seguem outros pontos: solte uma ligação antes de mesclar." };
+    var moved = n.links.map(function (l) {
+      return { p: sameRef(l.p, a) ? { c: b.c, k: b.k } : l.p, c: sameRef(l.c, a) ? { c: b.c, k: b.k } : l.c, off: l.off };
+    }).filter(function (l) { return !sameRef(l.p, l.c); });
+    var pre = clean(Object.assign({}, n, { links: moved }));
+    var out = removeChainPoint(pre, a.c, a.k);
+    if (out.chains[a.c] && out.chains[a.c].pts.length !== ca.pts.length - 1) return { error: "Não consegui mesclar estes pontos." };
+    return out;
+  }
+  // onde o ponto "b" ficou depois da mesclagem (os índices mudam quando um ponto some antes dele)
+  function mergedRef(a, b) { return b.c === a.c && b.k > a.k ? { c: b.c, k: b.k - 1 } : { c: b.c, k: b.k }; }
+
   function refOk(r, nb, chains) {
     if (!r || typeof r !== "object") return false;
     if (r.b !== undefined) return Number.isInteger(r.b) && r.b >= 0 && r.b < nb;
@@ -970,7 +991,7 @@
     setChainLock: setChainLock, updateChain: updateChain, setChainPointRadius: setChainPointRadius, removeChain: removeChain, insertChainPoint: insertChainPoint,
     removeChainPoint: removeChainPoint, chainSpec: chainSpec, addChainObj: addChainObj, addChainCurve: addChainCurve, restLengths: restLengths,
     linkResolve: linkResolve, addLink: addLink, removeLink: removeLink, linkableRefs: linkableRefs, refLabel: refLabel, sameRef: sameRef, parentOf: parentOf,
-    volRedetail: volRedetail, volPoints: volPoints, volFromTriangles: volFromTriangles, fromTriangles: fromTriangles, collectTriangles: collectTriangles, volDecode: volDecode
+    mergePoints: mergePoints, mergedRef: mergedRef, volRedetail: volRedetail, volPoints: volPoints, volFromTriangles: volFromTriangles, fromTriangles: fromTriangles, collectTriangles: collectTriangles, volDecode: volDecode
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ForjaSculpt = api;
