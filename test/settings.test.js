@@ -74,7 +74,9 @@ function makeNativeWin(plugins) {
 }
 test("ponte Android: salvar com seletor e rotação chamam o plugin próprio", async () => {
   const m = makeNativeWin((calls) => ({
-    ForjaNative: { setOrientation: async (o) => { calls.orient.push(o); return o; }, saveAs: async (o) => { calls.saveAs.push(o); return { uri: "content://x" }; } },
+    ForjaNative: { setOrientation: async (o) => { calls.orient.push(o); return o; },
+      pickSaveTarget: async (o) => { calls.saveAs.push(o); return { uri: "content://x" }; },
+      writeFile: async (o) => { calls.write = (calls.write || []).concat([o]); return { bytes: Buffer.from(o.data, "base64").length }; } },
   }));
   await m.win.__forjaNative.setOrientation("landscape");
   await m.win.__forjaNative.setOrientation("auto");
@@ -82,9 +84,26 @@ test("ponte Android: salvar com seletor e rotação chamam o plugin próprio", a
   assert.deepStrictEqual(m.calls.orient.map((o) => o.mode), ["landscape", "auto", "auto"]);
   const r = await m.win.__forjaNative.saveAs({ bytes: [7, 8, 9] }, "Monstro/1: teste.glb", "model/gltf-binary");
   assert.strictEqual(r.uri, "content://x");
+  assert.strictEqual(r.bytes, 3);
   assert.strictEqual(m.calls.saveAs[0].filename, "Monstro-1- teste.glb");
   assert.strictEqual(m.calls.saveAs[0].mime, "model/gltf-binary");
-  assert.strictEqual(Buffer.from(m.calls.saveAs[0].data, "base64").toString("hex"), "070809");
+  // os dados vão só no passo de gravação, depois de escolher o destino
+  assert.strictEqual(m.calls.write[0].uri, "content://x");
+  assert.strictEqual(Buffer.from(m.calls.write[0].data, "base64").toString("hex"), "070809");
+});
+test("ponte Android: se nada for gravado, a promessa rejeita (nunca 'salvo' com arquivo vazio)", async () => {
+  const m = makeNativeWin((calls) => ({
+    ForjaNative: { pickSaveTarget: async () => ({ uri: "content://y" }), writeFile: async () => ({ bytes: 0 }) },
+  }));
+  await assert.rejects(() => m.win.__forjaNative.saveAs({ bytes: [1, 2] }, "a.glb", "model/gltf-binary"), /nada foi gravado/);
+});
+test("ponte Android: escolha cancelada rejeita e não grava", async () => {
+  let wrote = false;
+  const m = makeNativeWin(() => ({
+    ForjaNative: { pickSaveTarget: async () => { throw new Error("cancelado"); }, writeFile: async () => { wrote = true; return { bytes: 1 }; } },
+  }));
+  await assert.rejects(() => m.win.__forjaNative.saveAs({ bytes: [1] }, "a.glb", "model/gltf-binary"), /cancelado/);
+  assert.strictEqual(wrote, false);
 });
 test("ponte Android: sem o plugin a promessa rejeita com mensagem clara", async () => {
   const m = makeNativeWin(() => ({}));

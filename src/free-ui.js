@@ -458,6 +458,41 @@
     } catch (e) { restore(); toast("Não consegui exportar o modelo."); }
   }
 
+  // FBX: o writer é puro (src/fbx.js); aqui só se converte a cena do Criador Livre para nós simples.
+  var D2R = 180 / Math.PI;
+  function freeFbxNodes() {
+    var nodes = [];
+    function visit(o, parentIdx) {
+      if (!o.visible || (o.userData && o.userData.placeholder)) return;
+      var idx = nodes.length, n = {
+        name: o.name || "No", parent: parentIdx,
+        t: [o.position.x, o.position.y, o.position.z],
+        r: [o.rotation.x * D2R, o.rotation.y * D2R, o.rotation.z * D2R],
+        s: [o.scale.x, o.scale.y, o.scale.z], mesh: null, color: null
+      };
+      nodes.push(n);
+      if (o.isMesh && o.geometry && o.geometry.attributes && o.geometry.attributes.position) {
+        var g = o.geometry, pos = g.attributes.position.array, ia = g.index ? g.index.array : null, tris = [], total = ia ? ia.length : pos.length / 3, k;
+        for (k = 0; k < total; k++) tris.push(ia ? ia[k] : k);
+        n.mesh = { v: Array.prototype.slice.call(pos), i: tris };
+        var mat = Array.isArray(o.material) ? o.material[0] : o.material;
+        if (mat && mat.color) n.color = [mat.color.r, mat.color.g, mat.color.b];
+      }
+      (o.children || []).forEach(function (c) { visit(c, idx); });
+    }
+    freeRoot.children.forEach(function (c) { visit(c, -1); });
+    return nodes;
+  }
+  function exportFreeFBX() {
+    if (!window.ForjaFbx) { toast("Exportador FBX não carregou."); return; }
+    if (!freeDoc.instances.length) { toast("Adicione peças antes de exportar."); return; }
+    var nodes = freeFbxNodes();
+    if (!nodes.some(function (n) { return !!n.mesh; })) { toast("Nada para exportar: as peças não têm malha visível."); return; }
+    try {
+      saveFile(freeFileBase() + ".fbx", window.ForjaFbx.write(nodes, {}), "application/octet-stream", "Modelo FBX gerado.");
+    } catch (e) { toast("Não consegui exportar o FBX."); }
+  }
+
   /* ----- interface ----- */
   function freeStats() {
     var tris = 0, n = freeDoc.instances.length;
@@ -902,6 +937,7 @@
     $("f-new").addEventListener("click", function () { freeLoadDoc(FR.newDoc(), "Nova criatura. Se você tinha salvado a anterior, ela continua na lista."); });
     $("f-png").addEventListener("click", exportPNG);
     $("f-glb").addEventListener("click", exportFreeGLB);
+    $("f-fbx").addEventListener("click", exportFreeFBX);
     $("f-json").addEventListener("click", function () { saveFile(freeFileBase() + ".criatura.json", FR.serialize(freeDoc), "application/json"); });
     $("f-copy").addEventListener("click", function () {
       var text = FR.serialize(freeDoc);

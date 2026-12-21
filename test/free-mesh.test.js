@@ -201,3 +201,17 @@ test("com o estilo PS2 ligado a conversão usa a forma completa e o estilo volta
   assert.strictEqual(a.env.store["forja.estilo"], "ps2");
   assert.strictEqual(a.chip("f-styles", "PS2").attrs["aria-pressed"], "true");
 });
+
+test("exportar FBX pela interface: gera o arquivo a partir da cena (nada de toast de erro)", () => {
+  const a = setup();
+  addBox(a);
+  a.click("f-fbx");
+  const t = a.env.get("toast").textContent || "";
+  assert.ok(!/não carregou|Nada para exportar|Não consegui/.test(t), "toast: " + t);
+});
+
+test("FBX sem peças: avisa em vez de gerar arquivo vazio", () => {
+  const a = setup();
+  a.click("f-fbx");
+  assert.match(a.env.get("toast").textContent, /Adicione peças/);
+});

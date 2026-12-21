@@ -19,14 +19,12 @@ import java.io.OutputStream;
 
 /**
  * Ponte própria do app com o Android:
- * - saveAs: abre o seletor de documentos do sistema (ACTION_CREATE_DOCUMENT) para o usuário escolher pasta e nome.
+ * - pickSaveTarget + writeFile: o seletor de documentos (ACTION_CREATE_DOCUMENT) escolhe pasta e nome; depois os bytes são gravados.
  *   Não precisa de permissão de armazenamento e funciona nas versões atuais do Android (escopo de armazenamento).
  * - setOrientation: trava ou libera a rotação da tela.
  */
 @CapacitorPlugin(name = "ForjaNative")
 public class ForjaNativePlugin extends Plugin {
-
-    private byte[] pending;
 
     @PluginMethod
     public void setOrientation(final PluginCall call) {
@@ -59,54 +57,61 @@ public class ForjaNativePlugin extends Plugin {
         });
     }
 
+    // Passo 1: o usuário escolhe pasta e nome. Os bytes NÃO ficam guardados aqui: se o Android recriar a
+    // atividade enquanto o seletor está aberto (comum com o modelo 3D na memória), um campo guardado se perderia
+    // e o arquivo sairia com 0 KB. Por isso o passo 2 recebe os dados depois que o app volta à tela.
     @PluginMethod
-    public void saveAs(PluginCall call) {
-        String data = call.getString("data");
-        if (data == null || data.isEmpty()) {
-            call.reject("sem dados para salvar");
-            return;
-        }
+    public void pickSaveTarget(PluginCall call) {
         String filename = call.getString("filename", "arquivo");
         String mime = call.getString("mime", "application/octet-stream");
-        try {
-            pending = Base64.decode(data, Base64.DEFAULT);
-        } catch (IllegalArgumentException e) {
-            call.reject("dados inválidos");
-            return;
-        }
         Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
         intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(mime);
         intent.putExtra(Intent.EXTRA_TITLE, filename);
-        startActivityForResult(call, intent, "saveResult");
+        startActivityForResult(call, intent, "pickResult");
     }
 
     @ActivityCallback
-    private void saveResult(PluginCall call, ActivityResult result) {
-        if (call == null) {
-            pending = null;
-            return;
-        }
+    private void pickResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
         Intent data = result.getData();
         if (result.getResultCode() != Activity.RESULT_OK || data == null || data.getData() == null) {
-            pending = null;
             call.reject("cancelado");
             return;
         }
-        Uri uri = data.getData();
+        JSObject ret = new JSObject();
+        ret.put("uri", data.getData().toString());
+        call.resolve(ret);
+    }
+
+    // Passo 2: grava os bytes no destino escolhido e devolve quantos foram escritos (0 vira erro no JavaScript).
+    @PluginMethod
+    public void writeFile(PluginCall call) {
+        String uriText = call.getString("uri");
+        String data = call.getString("data");
+        if (uriText == null || uriText.isEmpty() || data == null || data.isEmpty()) {
+            call.reject("sem destino ou sem dados");
+            return;
+        }
+        byte[] bytes;
+        try {
+            bytes = Base64.decode(data, Base64.DEFAULT);
+        } catch (IllegalArgumentException e) {
+            call.reject("dados inválidos");
+            return;
+        }
         OutputStream os = null;
         try {
-            os = getContext().getContentResolver().openOutputStream(uri, "wt");
+            os = getContext().getContentResolver().openOutputStream(Uri.parse(uriText), "wt");
             if (os == null) throw new Exception("o local não aceita gravação");
-            os.write(pending);
+            os.write(bytes);
             os.flush();
             JSObject ret = new JSObject();
-            ret.put("uri", uri.toString());
+            ret.put("bytes", bytes.length);
             call.resolve(ret);
         } catch (Exception e) {
             call.reject("erro ao gravar: " + e.getMessage());
         } finally {
-            pending = null;
             try { if (os != null) os.close(); } catch (Exception ignored) { }
         }
     }

@@ -6,6 +6,7 @@ s = open(SRC, encoding="utf-8").read()
 free_js = open("src/free.js", encoding="utf-8").read()
 ui_js = open("src/free-ui.js", encoding="utf-8").read() + open("src/free-extra-ui.js", encoding="utf-8").read()
 sculpt_js = open("src/sculpt.js", encoding="utf-8").read()
+fbx_js = open("src/fbx.js", encoding="utf-8").read()
 
 
 def rep(old, new, count=1):
@@ -22,7 +23,7 @@ rep('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders
     '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>\n'
     '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/TransformControls.js"></script>')
 rep("</script>\n<script>\n/* Interface e render 3D (v2, estilo Fuse).",
-    "</script>\n<script>\n" + sculpt_js + "\n</script>\n<script>\n" + free_js + "\n</script>\n<script>\n/* Interface e render 3D (v2, estilo Fuse).")
+    "</script>\n<script>\n" + sculpt_js + "\n</script>\n<script>\n" + fbx_js + "\n</script>\n<script>\n" + free_js + "\n</script>\n<script>\n/* Interface e render 3D (v2, estilo Fuse).")
 
 # ---------- CSS ----------
 rep("@media (prefers-reduced-motion: no-preference) { .chip, .btn {", """.ftools { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -176,6 +177,7 @@ rep('''  </section>
         <div class="actions">
           <button class="btn" id="f-png" type="button">Imagem PNG</button>
           <button class="btn" id="f-glb" type="button">Modelo 3D (GLB)</button>
+          <button class="btn" id="f-fbx" type="button">Modelo 3D (FBX)</button>
           <button class="btn" id="f-json" type="button">Arquivo JSON</button>
         </div>
         <p class="hint">O GLB leva todas as peças visíveis como objetos independentes e com nome, sem esqueleto nem animação. O JSON é o formato editável do projeto.</p></div>

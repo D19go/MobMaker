@@ -55,8 +55,15 @@
   function saveAs(blob, filename, mime) {
     var P = nativePlugin();
     if (!P) return Promise.reject(new Error("recurso nativo ausente"));
-    var name = String(filename || "arquivo").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 120) || "arquivo";
-    return toBase64(blob).then(function (b64) { return P.saveAs({ filename: name, mime: mime || blob.type || "application/octet-stream", data: b64 }); });
+    var name = String(filename || "arquivo").replace(/[\\/:*?"<>|]+/g, "-").slice(0, 120) || "arquivo", type = mime || blob.type || "application/octet-stream";
+    // passo 1: destino escolhido no seletor; passo 2: gravação com o app já de volta à tela
+    return P.pickSaveTarget({ filename: name, mime: type }).then(function (pick) {
+      if (!pick || !pick.uri) throw new Error("nenhum local escolhido");
+      return toBase64(blob).then(function (b64) { return P.writeFile({ uri: pick.uri, data: b64 }); }).then(function (r) {
+        if (!r || !(r.bytes > 0)) throw new Error("nada foi gravado no local escolhido");
+        return { uri: pick.uri, bytes: r.bytes };
+      });
+    });
   }
   function setOrientation(mode) {
     var P = nativePlugin();
