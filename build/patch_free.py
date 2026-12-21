@@ -132,6 +132,8 @@ rep('''  </section>
         <div class="row field"><label for="f-name">Nome</label><input type="text" id="f-name" maxlength="60" autocomplete="off"></div>
         <div class="row field"><label for="f-cat-sel">Categoria</label><select id="f-cat-sel"></select></div>
         <div class="row field"><label for="f-parent">Dentro de</label><select id="f-parent"></select></div>
+        <div class="row field"><label for="f-joint">Prender à junta do personagem</label><select id="f-joint"></select></div>
+        <p class="hint">Peça presa acompanha a junta nas poses e animações; a posição passa a ser relativa a ela. O personagem aparece no Criador Livre enquanto houver peça presa.</p>
         <p class="hint" id="f-origin"></p>
         <div class="group"><h2>Posição (m)</h2><div class="fnum" id="f-pos"></div></div>
         <div class="group"><h2>Rotação (graus)</h2><div class="fnum" id="f-rot"></div></div>
@@ -193,7 +195,7 @@ rep("    controls.autoRotate = auto;\n    controls.update();\n    bindCanvas(can
 rep("if (!showSockets || !downXY ||", "if (freeOn || !showSockets || !downXY ||")
 rep("if (!built || $(\"tab-animar\").hidden ||", "if (!built || freeOn || $(\"tab-animar\").hidden ||")
 rep("    if (glb && glb.on) charRoot.visible = false;\n    if (kfOn || (glb && glb.on)) applyPose();",
-    "    if ((glb && glb.on) || freeOn) charRoot.visible = false;\n    if (kfOn || (glb && glb.on)) applyPose();")
+    "    if ((glb && glb.on) || freeOn) freeSyncCharVisible();\n    if (kfOn || (glb && glb.on)) applyPose();")
 rep("      if (kfOn) kfTick(dt);\n      else if (ch.anim !== \"nenhuma\" && playing) { animT += dt; applyPose(); }",
     "      if (freeOn) freeTick();\n      else if (kfOn) kfTick(dt);\n      else if (ch.anim !== \"nenhuma\" && playing) { animT += dt; applyPose(); }")
 rep("    scene.add(shadow);", "    scene.add(shadow);\n    lights.blob = shadow;")

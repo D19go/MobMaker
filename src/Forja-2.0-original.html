@@ -2753,8 +2753,10 @@ button, select, input { font: inherit; color: inherit; }
   }
   function rebuild() {
     if (!scene) return;
+    if (window.ForjaJointsBefore) window.ForjaJointsBefore();
     if (charRoot) { scene.remove(charRoot); disposeTree(charRoot); }
     charRoot = buildCharacter(ch);
+    if (window.ForjaJointsAfter) window.ForjaJointsAfter();
     scene.add(charRoot);
     if (controls) controls.target.y = 0.5 + 0.42 * C.effective(ch).height;
   }

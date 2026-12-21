@@ -104,12 +104,40 @@
     if (obj.group.parent) obj.group.parent.remove(obj.group);
     delete freeObjs[id];
   }
+  // junta do personagem à qual a peça está presa (null se solta ou se o personagem não está montado)
+  function freeJointTarget(inst) {
+    if (!inst || !inst.joint || !charRoot || !joints || !joints[inst.joint]) return null;
+    return joints[inst.joint];
+  }
+  // o personagem aparece no Criador Livre enquanto houver peça presa a uma junta dele
+  function freeSyncCharVisible() {
+    if (!charRoot) return;
+    var any = !!(freeDoc && freeDoc.instances.some(function (i) { return !!i.joint; }));
+    charRoot.visible = (!freeOn || any) && !(glb && glb.on);
+  }
   function freeLink(inst) {
     var obj = freeObjs[inst.id];
     if (!obj) return;
-    var po = inst.parentId && freeObjs[inst.parentId] ? freeObjs[inst.parentId].group : freeRoot;
+    var po = freeJointTarget(inst) || (inst.parentId && freeObjs[inst.parentId] ? freeObjs[inst.parentId].group : freeRoot);
     if (obj.group.parent !== po) po.add(obj.group);
+    freeSyncCharVisible();
   }
+  // Antes de reconstruir o personagem: tira as peças da árvore dele, senão a limpeza do personagem descarta a geometria delas.
+  function freeJointsBefore() {
+    if (!freeRoot || !charRoot) return;
+    Object.keys(freeObjs).forEach(function (id) {
+      var g = freeObjs[id].group;
+      for (var p = g.parent; p; p = p.parent) if (p === charRoot) { freeRoot.add(g); return; }
+    });
+  }
+  // Depois de reconstruir: prende de novo cada peça à junta nova (ou à peça-pai, como antes).
+  function freeJointsAfter() {
+    if (!freeDoc) return;
+    freeDoc.instances.forEach(function (i) { if (freeObjs[i.id]) freeLink(i); });
+    freeSyncCharVisible();
+  }
+  window.ForjaJointsBefore = freeJointsBefore;
+  window.ForjaJointsAfter = freeJointsAfter;
   function freeUpdateObj(before, after) {
     var obj = freeObjs[after.id];
     if (!obj) return;
@@ -571,6 +599,14 @@
       var o = freeEl("option", "", new Array(n.depth + 1).join("– ") + n.inst.name); o.value = n.inst.id; ps.appendChild(o);
     });
     ps.value = inst.parentId || "";
+    ps.disabled = lock || !!inst.joint;
+    // junta do personagem: peça presa não tem "Dentro de"
+    var pj = $("f-joint"), KFJ = window.ForjaKeys;
+    pj.textContent = "";
+    var oj = freeEl("option", "", "(solta, sem junta)"); oj.value = ""; pj.appendChild(oj);
+    if (KFJ) KFJ.JOINTS.forEach(function (j) { var o = freeEl("option", "", KFJ.LABELS[j] || j); o.value = j; pj.appendChild(o); });
+    pj.value = inst.joint || "";
+    pj.disabled = lock;
     // parâmetros da forma
     var pb = $("f-params");
     pb.textContent = "";
@@ -703,7 +739,7 @@
     store("forja.modo", on ? "free" : "char");
     freeRoot.visible = on;
     freeGrid.visible = on && freeGridOn;
-    if (charRoot) charRoot.visible = !on && !(glb && glb.on);
+    freeSyncCharVisible();
     if (glb && glb.root) glb.root.visible = !on;
     $("char-panel").hidden = on; $("free-panel").hidden = !on; $("free-tools").hidden = !on;
     $("sockets").hidden = on; $("random").hidden = on; $("redo").hidden = !on;
@@ -820,6 +856,7 @@
     $("f-name").addEventListener("change", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { name: $("f-name").value })); });
     $("f-cat-sel").addEventListener("change", function () { if (freeSel) freeCommit(FR.update(freeDoc, freeSel, { category: $("f-cat-sel").value })); });
     $("f-parent").addEventListener("change", function () { if (freeSel) freeReparent(freeSel, $("f-parent").value || null); });
+    $("f-joint").addEventListener("change", function () { if (freeSel) freeCommit(FR.setJoint(freeDoc, freeSel, $("f-joint").value || null), freeSel); });
     $("f-color").addEventListener("input", function () {
       var obj = freeSel ? freeObjs[freeSel] : null;
       if (!obj) return;

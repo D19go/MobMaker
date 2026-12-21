@@ -128,6 +128,8 @@
     walk(null, 0);
     return out;
   }
+  // juntas do personagem às quais uma peça pode ser presa (mesma lista de ForjaKeys.JOINTS)
+  var JOINT_KEYS = ["hips", "spine", "chest", "neck", "head", "armL", "foreL", "handL", "armR", "foreR", "handR", "thighL", "shinL", "footL", "thighR", "shinR", "footR"];
   function makeInstance(doc, spec) {
     var src = cleanSource(spec.source) || { type: "primitive", prim: "esfera", params: cleanParams("esfera", {}) };
     var id = "p" + (doc.counter + 1);
@@ -139,7 +141,8 @@
       transform: { position: vec3(t.position, -LIMITS.pos, LIMITS.pos, [0, 0, 0]), rotation: vec3(t.rotation, -LIMITS.rot, LIMITS.rot, [0, 0, 0]), scale: scale3(t.scale) },
       color: HEX.test(spec.color || "") ? spec.color.toLowerCase() : null,
       double: !!spec.double,
-      parentId: spec.parentId && find(doc, spec.parentId) ? spec.parentId : null,
+      parentId: spec.parentId && find(doc, spec.parentId) && JOINT_KEYS.indexOf(spec.joint) === -1 ? spec.parentId : null,
+      joint: JOINT_KEYS.indexOf(spec.joint) !== -1 ? spec.joint : null,
       visible: spec.visible !== false, locked: !!spec.locked
     };
   }
@@ -236,8 +239,22 @@
       if (!find(doc, parentId)) return { error: "Pai inexistente." };
       if (parentId === id || isAncestor(doc, id, parentId)) return { error: "Uma peça não pode ser filha de si mesma nem de uma descendente." };
     }
+    if (cur.joint && parentId) return { error: "Peça presa a uma junta: solte-a antes de mudar o pai." };
     if ((cur.parentId || null) === parentId) return { doc: doc, changes: [] };
     var next = clone(cur); next.parentId = parentId;
+    var ch = [{ id: id, before: clone(cur), after: next, index: indexOf(doc, id) }];
+    return { doc: withChanges(doc, ch), changes: ch };
+  }
+  // Prende a peça a uma junta do personagem (ou solta, com joint nulo). A posição da peça passa a ser relativa à junta.
+  // Peça presa não tem "Dentro de": a junta é o pai dela.
+  function setJoint(doc, id, joint) {
+    var cur = find(doc, id);
+    if (!cur) return { error: "Peça inexistente." };
+    joint = joint || null;
+    if (joint && JOINT_KEYS.indexOf(joint) === -1) return { error: "Junta desconhecida." };
+    if ((cur.joint || null) === joint) return { doc: doc, changes: [] };
+    var next = clone(cur); next.joint = joint;
+    if (joint) next.parentId = null;
     var ch = [{ id: id, before: clone(cur), after: next, index: indexOf(doc, id) }];
     return { doc: withChanges(doc, ch), changes: ch };
   }
@@ -339,7 +356,7 @@
         id: x.id, name: cleanName(x.name, "Peça"), category: CAT_IDS.indexOf(x.category) !== -1 ? x.category : "generic", source: src,
         transform: { position: vec3(t.position, -LIMITS.pos, LIMITS.pos, [0, 0, 0]), rotation: vec3(t.rotation, -LIMITS.rot, LIMITS.rot, [0, 0, 0]), scale: scale3(t.scale) },
         color: HEX.test(x.color || "") ? x.color.toLowerCase() : (x.materialOverrides && HEX.test(x.materialOverrides.color || "") ? x.materialOverrides.color.toLowerCase() : null),
-        double: !!x.double, parentId: typeof x.parentId === "string" ? x.parentId : null, visible: x.visible !== false, locked: !!x.locked
+        double: !!x.double, parentId: typeof x.parentId === "string" && JOINT_KEYS.indexOf(x.joint) === -1 ? x.parentId : null, joint: JOINT_KEYS.indexOf(x.joint) !== -1 ? x.joint : null, visible: x.visible !== false, locked: !!x.locked
       });
     });
     // pais inexistentes e ciclos viram raiz
@@ -398,7 +415,7 @@
   var api = {
     FORMAT: FORMAT, VERSION: VERSION, LIMITS: LIMITS, CATEGORIES: CATEGORIES, PRIMS: PRIMS, PRIM_IDS: PRIM_IDS, PRESETS: PRESETS,
     newDoc: newDoc, find: find, children: children, descendants: descendants, tree: tree, isAncestor: isAncestor,
-    add: add, addSculpt: addSculpt, sculpt: SC, addPreset: addPreset, addPrimitive: addPrimitive, addGroup: addGroup, groupSelected: groupSelected, mirror: mirror, combine: combine, remove: remove, update: update, reparent: reparent, duplicate: duplicate,
+    add: add, addSculpt: addSculpt, sculpt: SC, addPreset: addPreset, addPrimitive: addPrimitive, addGroup: addGroup, groupSelected: groupSelected, mirror: mirror, combine: combine, remove: remove, update: update, reparent: reparent, setJoint: setJoint, JOINT_KEYS: JOINT_KEYS, duplicate: duplicate,
     applyChanges: applyChanges, newHistory: newHistory, record: record, undo: undo, redo: redo,
     sanitize: sanitize, serialize: serialize, tentacle: tentacle, cleanParams: cleanParams
   };
